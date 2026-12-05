@@ -3,10 +3,11 @@ import path from "node:path";
 
 const modelsDir = path.join(process.cwd(), "public", "models");
 const expected = [
-  { file: "rmbg-1.4-quantized.onnx", minBytes: 40_000_000, label: "BRIA RMBG-1.4 (Quantized)" },
-  { file: "rmbg-1.4.onnx", minBytes: 150_000_000, label: "BRIA RMBG-1.4 (Full FP32)" },
-  { file: "modnet.onnx", minBytes: 20_000_000, label: "MODNet Portrait Matting" },
-  { file: "u2netp.onnx", minBytes: 4_000_000, label: "U2-Netp Ultra-Light" },
+  {
+    file: "rmbg-1.4-quantized.onnx",
+    minBytes: 40_000_000,
+    label: "BRIA RMBG-1.4 (Quantized Default)",
+  },
 ];
 
 let failed = false;

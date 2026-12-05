@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+
+const root = process.cwd();
+
+test("default bundled ONNX model exists and meets minimum byte size", () => {
+  const modelsDir = path.join(root, "public", "models");
+  const full = path.join(modelsDir, "rmbg-1.4-quantized.onnx");
+  assert.equal(fs.existsSync(full), true, "Missing default bundled model: rmbg-1.4-quantized.onnx");
+  const stat = fs.statSync(full);
+  assert.ok(
+    stat.size >= 40_000_000,
+    `Default model rmbg-1.4-quantized.onnx too small (${stat.size} < 40000000)`
+  );
+});
+
+test("ONNX Runtime Web WASM assets are copied locally to public/ort", () => {
+  const ortDir = path.join(root, "public", "ort");
+  assert.equal(fs.existsSync(ortDir), true, "public/ort directory missing");
+  const files = fs.readdirSync(ortDir);
+  assert.ok(
+    files.some((f) => f.endsWith(".wasm")),
+    "No .wasm files found in public/ort"
+  );
+  assert.ok(
+    files.some((f) => f.endsWith(".mjs")),
+    "No .mjs runtime files found in public/ort"
+  );
+});
+
+test("Next.js static export out/ contains index.html and bundled models", () => {
+  const outDir = path.join(root, "out");
+  assert.equal(fs.existsSync(path.join(outDir, "index.html")), true, "out/index.html missing");
+  assert.equal(
+    fs.existsSync(path.join(outDir, "models", "rmbg-1.4-quantized.onnx")),
+    true,
+    "out/models/rmbg-1.4-quantized.onnx missing"
+  );
+  assert.equal(
+    fs.existsSync(path.join(outDir, "ort")),
+    true,
+    "out/ort missing"
+  );
+});
+
+test("Tauri 2 configuration and platform icons are present", () => {
+  const confPath = path.join(root, "src-tauri", "tauri.conf.json");
+  const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
+  assert.equal(conf.productName, "Passport Photo Studio");
+  assert.equal(conf.build.frontendDist, "../out");
+
+  for (const iconRel of conf.bundle.icon) {
+    const iconFull = path.join(root, "src-tauri", iconRel);
+    assert.equal(fs.existsSync(iconFull), true, `Missing Tauri icon: ${iconRel}`);
+  }
+});
+
+test("4x6 and A4 print sheet geometry math fits expected India 35x45mm copies", () => {
+  const mmToPx = (mm, dpi) => Math.round((mm / 25.4) * dpi);
+  const dpi = 300;
+  const photoW = mmToPx(35, dpi); // 413 px
+  const photoH = mmToPx(45, dpi); // 531 px
+  assert.equal(photoW, 413);
+  assert.equal(photoH, 531);
+
+  // 4x6 in portrait (101.6 x 152.4 mm) with 4mm margin & 2.5mm gap -> 2 cols x 2 rows = 4; landscape (152.4 x 101.6) -> 3x1 or 3x2
+  const usableW = mmToPx(101.6 - 8, dpi);
+  const usableH = mmToPx(152.4 - 8, dpi);
+  const gap = mmToPx(2.5, dpi);
+  const cols = Math.floor((usableW + gap) / (photoW + gap));
+  const rows = Math.floor((usableH + gap) / (photoH + gap));
+  assert.equal(cols, 2);
+  assert.equal(rows, 3);
+
+  // A4 portrait (210 x 297 mm) -> 5 cols x 5 rows = 25 copies
+  const a4W = mmToPx(210 - 8, dpi);
+  const a4H = mmToPx(297 - 8, dpi);
+  const a4Cols = Math.floor((a4W + gap) / (photoW + gap));
+  const a4Rows = Math.floor((a4H + gap) / (photoH + gap));
+  assert.equal(a4Cols, 5);
+  assert.equal(a4Rows, 6);
+});

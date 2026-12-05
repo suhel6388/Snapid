@@ -12,7 +12,10 @@ export interface BgModelSpec {
   shortName: string;
   badge: string;
   fileName: string;
+  /** True only for the default model bundled directly in the installer */
+  bundled: boolean;
   publicPath: string;
+  downloadUrl?: string;
   sizeLabel: string;
   minExpectedBytes: number;
   inputSize: number;
@@ -27,10 +30,11 @@ export interface BgModelSpec {
 export const BUNDLED_MODELS: BgModelSpec[] = [
   {
     id: "rmbg-1.4-quantized",
-    name: "BRIA RMBG-1.4 (Quantized)",
+    name: "BRIA RMBG-1.4 (Quantized) — Default",
     shortName: "RMBG-1.4 Fast",
-    badge: "Default",
+    badge: "Bundled Default",
     fileName: "rmbg-1.4-quantized.onnx",
+    bundled: true,
     publicPath: "/models/rmbg-1.4-quantized.onnx",
     sizeLabel: "44 MB",
     minExpectedBytes: 40_000_000,
@@ -39,15 +43,18 @@ export const BUNDLED_MODELS: BgModelSpec[] = [
     std: [1.0, 1.0, 1.0],
     normalizeOutput: true,
     description:
-      "Recommended offline studio model. Balanced speed and crisp hair/shoulder edges on CPU or GPU.",
+      "Included offline by default. Balanced speed and crisp hair/shoulder edges on CPU or GPU.",
   },
   {
     id: "rmbg-1.4",
     name: "BRIA RMBG-1.4 (Full Precision)",
     shortName: "RMBG-1.4 Studio",
-    badge: "Highest Accuracy",
+    badge: "Optional Download",
     fileName: "rmbg-1.4.onnx",
+    bundled: false,
     publicPath: "/models/rmbg-1.4.onnx",
+    downloadUrl:
+      "https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model.onnx",
     sizeLabel: "176 MB",
     minExpectedBytes: 150_000_000,
     inputSize: 1024,
@@ -61,9 +68,12 @@ export const BUNDLED_MODELS: BgModelSpec[] = [
     id: "modnet",
     name: "MODNet Portrait Matting",
     shortName: "MODNet Portrait",
-    badge: "Lightweight",
+    badge: "Optional Download",
     fileName: "modnet.onnx",
+    bundled: false,
     publicPath: "/models/modnet.onnx",
+    downloadUrl:
+      "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx",
     sizeLabel: "25 MB",
     minExpectedBytes: 20_000_000,
     inputSize: 512,
@@ -77,9 +87,12 @@ export const BUNDLED_MODELS: BgModelSpec[] = [
     id: "u2netp",
     name: "U2-Netp Ultra-Light",
     shortName: "U2-Netp Ultra",
-    badge: "Fastest",
+    badge: "Optional Download",
     fileName: "u2netp.onnx",
+    bundled: false,
     publicPath: "/models/u2netp.onnx",
+    downloadUrl:
+      "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
     sizeLabel: "4.6 MB",
     minExpectedBytes: 4_000_000,
     inputSize: 320,

@@ -4,20 +4,28 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  CloudDownload,
   Cpu,
   Download,
   ExternalLink,
   FolderCheck,
   FolderOpen,
   Layers,
+  Loader2,
   Palette,
   Printer,
   RotateCcw,
   Sliders,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { isWebGpuSupported } from "@/lib/bg-removal";
-import { BUNDLED_MODELS, type BgModelId, type ExecutionBackend } from "@/lib/models";
+import {
+  BUNDLED_MODELS,
+  type BgModelId,
+  type ExecutionBackend,
+  getModelSpec,
+} from "@/lib/models";
 import {
   BACKGROUND_SWATCHES,
   PASSPORT_TEMPLATES,
@@ -91,6 +99,9 @@ export default function RightInspector({
   const alphaMask = useStudioStore((s) => s.alphaMask);
   const bgRemoved = useStudioStore((s) => s.bgRemoved);
   const modelAvailability = useStudioStore((s) => s.modelAvailability);
+  const downloadingModelId = useStudioStore((s) => s.downloadingModelId);
+  const downloadProgress = useStudioStore((s) => s.downloadProgress);
+  const downloadError = useStudioStore((s) => s.downloadError);
   const maskThreshold = useStudioStore((s) => s.maskThreshold);
   const maskFeather = useStudioStore((s) => s.maskFeather);
   const activeTool = useStudioStore((s) => s.activeTool);
@@ -105,6 +116,8 @@ export default function RightInspector({
   const setActiveTool = useStudioStore((s) => s.setActiveTool);
   const runBackgroundRemoval = useStudioStore((s) => s.runBackgroundRemoval);
   const checkModels = useStudioStore((s) => s.checkModels);
+  const downloadModel = useStudioStore((s) => s.downloadModel);
+  const deleteDownloadedModel = useStudioStore((s) => s.deleteDownloadedModel);
 
   // Adjustments & Transform
   const transform = useStudioStore((s) => s.transform);
@@ -191,7 +204,10 @@ export default function RightInspector({
     { id: "export", label: "Export", icon: Download },
   ];
 
+  const activeModelSpec = getModelSpec(modelId);
   const activeModelStatus = modelAvailability?.[modelId];
+  const isDownloadingActive = downloadingModelId === modelId;
+  const isModelReady = activeModelStatus?.available ?? activeModelSpec.bundled;
 
   return (
     <aside className="flex w-80 lg:w-[340px] shrink-0 flex-col border-l border-zinc-800/90 bg-[#101217]">
@@ -353,63 +369,125 @@ export default function RightInspector({
         {/* ================= AI & BACKGROUND TAB ================= */}
         {inspectorTab === "background" && (
           <>
-            {/* Local AI Model Picker */}
+            {/* Local AI Model Dropdown Picker */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <Label>Offline AI Model</Label>
-                {activeModelStatus?.available ? (
+                <Label htmlFor="ai-model-select">AI Background Model</Label>
+                {isModelReady ? (
                   <Badge variant="success">
                     <CheckCircle2 className="h-3 w-3" />
-                    Bundled Offline
+                    {activeModelSpec.bundled ? "Bundled Offline" : "Downloaded Offline"}
                   </Badge>
                 ) : (
                   <Badge variant="warning">
                     <AlertTriangle className="h-3 w-3" />
-                    Checking...
+                    Not Downloaded
                   </Badge>
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <select
+                id="ai-model-select"
+                value={modelId}
+                onChange={(e) => setModelId(e.target.value as BgModelId)}
+                className="h-9 w-full rounded-lg border border-zinc-700/80 bg-zinc-900 px-2.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              >
                 {BUNDLED_MODELS.map((m) => {
-                  const selected = modelId === m.id;
-                  const status = modelAvailability?.[m.id];
+                  const st = modelAvailability?.[m.id];
+                  const tag = m.bundled
+                    ? "Bundled"
+                    : st?.available
+                    ? "Downloaded"
+                    : `Download ${m.sizeLabel}`;
                   return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setModelId(m.id as BgModelId)}
-                      className={cn(
-                        "w-full rounded-xl border p-2.5 text-left transition-all cursor-pointer",
-                        selected
-                          ? "border-indigo-500/70 bg-indigo-500/10"
-                          : "border-zinc-800/90 bg-zinc-900/50 hover:border-zinc-700"
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-100">
-                          {m.name}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <Badge variant={m.badge === "Default" ? "default" : "muted"}>
-                            {m.badge}
-                          </Badge>
-                          <span className="text-[10px] tabular-nums text-zinc-400">
-                            {m.sizeLabel}
-                          </span>
-                        </div>
-                      </div>
-                      <p className="mt-1 text-[11px] leading-snug text-zinc-400">
-                        {m.description}
-                      </p>
-                      {status && !status.available && (
-                        <p className="mt-1 text-[10px] text-red-400">
-                          {status.error}
-                        </p>
-                      )}
-                    </button>
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({tag})
+                    </option>
                   );
                 })}
+              </select>
+
+              <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-zinc-100">
+                    {activeModelSpec.shortName}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant={activeModelSpec.bundled ? "default" : "muted"}>
+                      {activeModelSpec.badge}
+                    </Badge>
+                    <span className="text-[10px] tabular-nums text-zinc-400">
+                      {activeModelSpec.sizeLabel}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[11px] leading-snug text-zinc-400">
+                  {activeModelSpec.description}
+                </p>
+
+                {/* Download / Delete optional model controls */}
+                {!activeModelSpec.bundled && !isModelReady && (
+                  <div className="space-y-2 pt-0.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="w-full"
+                      disabled={Boolean(downloadingModelId)}
+                      onClick={() => downloadModel(modelId)}
+                    >
+                      {isDownloadingActive ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CloudDownload className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isDownloadingActive
+                          ? `Downloading (${downloadProgress?.percent ?? 0}%)...`
+                          : `Download ${activeModelSpec.shortName} (${activeModelSpec.sizeLabel})`}
+                      </span>
+                    </Button>
+
+                    {isDownloadingActive && downloadProgress && (
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                          <div
+                            className="h-full rounded-full bg-indigo-500 transition-all duration-200"
+                            style={{ width: `${downloadProgress.percent}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[10px] tabular-nums text-zinc-400">
+                          <span>
+                            {(downloadProgress.downloadedBytes / 1024 / 1024).toFixed(1)} MB
+                            {downloadProgress.totalBytes
+                              ? ` / ${(downloadProgress.totalBytes / 1024 / 1024).toFixed(1)} MB`
+                              : ""}
+                          </span>
+                          <span>{downloadProgress.percent}%</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!activeModelSpec.bundled && isModelReady && (
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-[10px] text-emerald-400">
+                      Saved locally for offline use
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteDownloadedModel(modelId)}
+                      className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove
+                    </button>
+                  </div>
+                )}
+
+                {downloadError && (
+                  <p className="text-[11px] text-red-400">{downloadError}</p>
+                )}
               </div>
             </div>
 
@@ -442,7 +520,7 @@ export default function RightInspector({
             <div className="space-y-2">
               <Button
                 className="w-full h-9 text-xs font-semibold"
-                disabled={!photo || isProcessingBg || activeModelStatus?.available === false}
+                disabled={!photo || isProcessingBg || !isModelReady}
                 onClick={() => runBackgroundRemoval()}
               >
                 <Sparkles className="h-4 w-4" />

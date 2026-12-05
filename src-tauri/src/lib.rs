@@ -1,3 +1,6 @@
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
 use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -12,6 +15,45 @@ struct AppInfo {
     arch: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LocalModelFile {
+    file_name: String,
+    size_bytes: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModelDownloadProgress {
+    model_id: String,
+    downloaded_bytes: u64,
+    total_bytes: Option<u64>,
+    percent: u8,
+}
+
+fn sanitize_model_filename(file_name: &str) -> Result<String, String> {
+    if file_name.is_empty()
+        || file_name.contains('/')
+        || file_name.contains('\\')
+        || file_name.contains("..")
+        || !file_name.ends_with(".onnx")
+    {
+        return Err("Invalid model file name.".to_string());
+    }
+    Ok(file_name.to_string())
+}
+
+fn models_storage_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let base = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("Could not resolve app local data directory: {e}"))?;
+    let dir = base.join("models");
+    fs::create_dir_all(&dir)
+        .map_err(|e| format!("Could not create local models directory: {e}"))?;
+    Ok(dir)
+}
+
 #[tauri::command]
 fn get_app_info(app: tauri::AppHandle) -> AppInfo {
     let pkg = app.package_info();
@@ -21,6 +63,127 @@ fn get_app_info(app: tauri::AppHandle) -> AppInfo {
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
     }
+}
+
+#[tauri::command]
+fn check_optional_models(app: tauri::AppHandle) -> Result<Vec<LocalModelFile>, String> {
+    let dir = models_storage_dir(&app)?;
+    let mut found = Vec::new();
+    let entries = fs::read_dir(&dir)
+        .map_err(|e| format!("Failed to read models directory: {e}"))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|s| s.to_str()) == Some("onnx") {
+            if let (Some(name), Ok(meta)) = (
+                path.file_name().and_then(|s| s.to_str()),
+                entry.metadata(),
+            ) {
+                found.push(LocalModelFile {
+                    file_name: name.to_string(),
+                    size_bytes: meta.len(),
+                });
+            }
+        }
+    }
+    Ok(found)
+}
+
+#[tauri::command]
+async fn download_optional_model(
+    app: tauri::AppHandle,
+    model_id: String,
+    url: String,
+    file_name: String,
+) -> Result<u64, String> {
+    let safe_name = sanitize_model_filename(&file_name)?;
+    let dir = models_storage_dir(&app)?;
+    let final_path = dir.join(&safe_name);
+    let part_path = dir.join(format!("{safe_name}.part"));
+
+    let client = reqwest::Client::builder()
+        .user_agent("PassportPhotoStudio/1.0")
+        .build()
+        .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
+
+    let mut response = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Download failed (check internet connection): {e}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Server returned HTTP {}", response.status()));
+    }
+
+    let total_bytes = response.content_length();
+    let mut file = fs::File::create(&part_path)
+        .map_err(|e| format!("Failed to create local model file: {e}"))?;
+
+    let mut downloaded_bytes: u64 = 0;
+    let mut last_percent: u8 = 0;
+
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|e| format!("Download interrupted: {e}"))?
+    {
+        file.write_all(&chunk)
+            .map_err(|e| format!("Disk write error: {e}"))?;
+        downloaded_bytes += chunk.len() as u64;
+
+        let percent = match total_bytes {
+            Some(total) if total > 0 => ((downloaded_bytes * 100) / total).min(100) as u8,
+            _ => 0,
+        };
+
+        if percent != last_percent || total_bytes.is_none() {
+            last_percent = percent;
+            let _ = app.emit(
+                "model-download-progress",
+                ModelDownloadProgress {
+                    model_id: model_id.clone(),
+                    downloaded_bytes,
+                    total_bytes,
+                    percent,
+                },
+            );
+        }
+    }
+
+    file.flush()
+        .map_err(|e| format!("Failed to flush model file: {e}"))?;
+    drop(file);
+
+    if final_path.exists() {
+        let _ = fs::remove_file(&final_path);
+    }
+    fs::rename(&part_path, &final_path)
+        .map_err(|e| format!("Failed to finalize model file: {e}"))?;
+
+    Ok(downloaded_bytes)
+}
+
+#[tauri::command]
+fn read_optional_model(
+    app: tauri::AppHandle,
+    file_name: String,
+) -> Result<tauri::ipc::Response, String> {
+    let safe_name = sanitize_model_filename(&file_name)?;
+    let path = models_storage_dir(&app)?.join(safe_name);
+    let bytes = fs::read(&path)
+        .map_err(|e| format!("Optional model not found locally: {e}"))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+fn delete_optional_model(app: tauri::AppHandle, file_name: String) -> Result<(), String> {
+    let safe_name = sanitize_model_filename(&file_name)?;
+    let path = models_storage_dir(&app)?.join(safe_name);
+    if path.exists() {
+        fs::remove_file(&path)
+            .map_err(|e| format!("Failed to delete model file: {e}"))?;
+    }
+    Ok(())
 }
 
 fn build_app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
@@ -140,7 +303,13 @@ pub fn run() {
             let id = event.id().as_ref().to_string();
             let _ = app.emit("studio-menu", id);
         })
-        .invoke_handler(tauri::generate_handler![get_app_info])
+        .invoke_handler(tauri::generate_handler![
+            get_app_info,
+            check_optional_models,
+            download_optional_model,
+            read_optional_model,
+            delete_optional_model
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Passport Photo Studio");
 }

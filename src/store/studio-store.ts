@@ -2,9 +2,15 @@ import { create } from "zustand";
 import {
   type BgRemovalProgress,
   type ModelAvailability,
+  releaseCachedModel,
   removeBackgroundOffline,
   verifyAllBundledModels,
 } from "@/lib/bg-removal";
+import {
+  downloadOptionalModelToLocal,
+  type ModelDownloadProgressEvent,
+  removeOptionalModelFromLocal,
+} from "@/lib/model-storage";
 import {
   type ExportFormat,
   type ImageAdjustments,
@@ -49,6 +55,9 @@ interface StudioState {
   bgProgress: BgRemovalProgress | null;
   bgError: string | null;
   modelAvailability: Record<BgModelId, ModelAvailability> | null;
+  downloadingModelId: BgModelId | null;
+  downloadProgress: ModelDownloadProgressEvent | null;
+  downloadError: string | null;
   maskThreshold: number;
   maskFeather: number;
 
@@ -120,6 +129,8 @@ interface StudioState {
   setMaskFeather: (v: number) => void;
   setBgRemoved: (v: boolean) => void;
   checkModels: () => Promise<void>;
+  downloadModel: (modelId: BgModelId) => Promise<void>;
+  deleteDownloadedModel: (modelId: BgModelId) => Promise<void>;
   runBackgroundRemoval: (overrideModelId?: BgModelId) => Promise<void>;
   pushMaskSnapshot: () => void;
   commitMaskArray: (nextMask: Uint8ClampedArray) => void;
@@ -174,6 +185,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   bgProgress: null,
   bgError: null,
   modelAvailability: null,
+  downloadingModelId: null,
+  downloadProgress: null,
+  downloadError: null,
   maskThreshold: 50,
   maskFeather: 1,
 
@@ -282,6 +296,51 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   checkModels: async () => {
     const modelAvailability = await verifyAllBundledModels();
     set({ modelAvailability });
+  },
+
+  downloadModel: async (targetModelId) => {
+    if (get().downloadingModelId) return;
+    set({
+      downloadingModelId: targetModelId,
+      downloadProgress: {
+        modelId: targetModelId,
+        downloadedBytes: 0,
+        totalBytes: null,
+        percent: 0,
+      },
+      downloadError: null,
+      statusMessage: `Downloading ${targetModelId} for offline use...`,
+    });
+
+    try {
+      await downloadOptionalModelToLocal(targetModelId, (p) => {
+        set({ downloadProgress: p });
+      });
+      await get().checkModels();
+      set({
+        downloadingModelId: null,
+        downloadProgress: null,
+        statusMessage: `Downloaded ${targetModelId} — ready for offline use`,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to download AI model.";
+      set({
+        downloadingModelId: null,
+        downloadProgress: null,
+        downloadError: msg,
+        statusMessage: `Model download failed: ${msg}`,
+      });
+    }
+  },
+
+  deleteDownloadedModel: async (targetModelId) => {
+    if (get().modelId === targetModelId) {
+      await releaseCachedModel();
+    }
+    await removeOptionalModelFromLocal(targetModelId);
+    await get().checkModels();
+    set({ statusMessage: `Removed local copy of ${targetModelId}` });
   },
 
   runBackgroundRemoval: async (overrideModelId) => {

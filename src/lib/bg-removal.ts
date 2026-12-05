@@ -6,9 +6,11 @@ import {
   type ExecutionBackend,
   getModelSpec,
 } from "./models";
+import { getOptionalModelSizes, loadModelBuffer } from "./model-storage";
 
 export interface ModelAvailability {
   id: BgModelId;
+  bundled: boolean;
   available: boolean;
   sizeBytes: number | null;
   error?: string;
@@ -63,16 +65,36 @@ export async function isWebGpuSupported(): Promise<boolean> {
   }
 }
 
-export async function verifyModelAvailable(modelId: BgModelId): Promise<ModelAvailability> {
+export async function verifyModelAvailable(
+  modelId: BgModelId,
+  optionalSizes?: Record<string, number>
+): Promise<ModelAvailability> {
   const spec = getModelSpec(modelId);
+
+  if (!spec.bundled) {
+    const sizes = optionalSizes ?? (await getOptionalModelSizes());
+    const sizeBytes = sizes[spec.fileName] ?? null;
+    if (sizeBytes !== null && sizeBytes >= spec.minExpectedBytes) {
+      return { id: modelId, bundled: false, available: true, sizeBytes };
+    }
+    return {
+      id: modelId,
+      bundled: false,
+      available: false,
+      sizeBytes,
+      error: `Not downloaded yet (${spec.sizeLabel}). Click Download to save locally for offline use.`,
+    };
+  }
+
   try {
     const res = await fetch(spec.publicPath, { method: "HEAD", cache: "no-store" });
     if (!res.ok) {
       return {
         id: modelId,
+        bundled: true,
         available: false,
         sizeBytes: null,
-        error: `Model file "${spec.fileName}" was not found in local bundle (HTTP ${res.status}).`,
+        error: `Bundled model "${spec.fileName}" was not found (HTTP ${res.status}).`,
       };
     }
     const contentLenHeader = res.headers.get("content-length");
@@ -80,28 +102,31 @@ export async function verifyModelAvailable(modelId: BgModelId): Promise<ModelAva
     if (sizeBytes !== null && sizeBytes < spec.minExpectedBytes) {
       return {
         id: modelId,
+        bundled: true,
         available: false,
         sizeBytes,
-        error: `Model file "${spec.fileName}" appears incomplete (${sizeBytes} bytes).`,
+        error: `Bundled model "${spec.fileName}" appears incomplete (${sizeBytes} bytes).`,
       };
     }
-    return { id: modelId, available: true, sizeBytes };
+    return { id: modelId, bundled: true, available: true, sizeBytes };
   } catch (err) {
     return {
       id: modelId,
+      bundled: true,
       available: false,
       sizeBytes: null,
       error:
         err instanceof Error
-          ? `Unable to verify local model "${spec.fileName}": ${err.message}`
-          : `Unable to verify local model "${spec.fileName}".`,
+          ? `Unable to verify bundled model "${spec.fileName}": ${err.message}`
+          : `Unable to verify bundled model "${spec.fileName}".`,
     };
   }
 }
 
 export async function verifyAllBundledModels(): Promise<Record<BgModelId, ModelAvailability>> {
+  const optionalSizes = await getOptionalModelSizes();
   const results = await Promise.all(
-    BUNDLED_MODELS.map((m) => verifyModelAvailable(m.id))
+    BUNDLED_MODELS.map((m) => verifyModelAvailable(m.id, optionalSizes))
   );
   return results.reduce(
     (acc, item) => {
@@ -155,19 +180,7 @@ async function getOrCreateSession(
     percent: 20,
   });
 
-  // Fetch local model bytes via HTTP/local asset URI
-  const response = await fetch(spec.publicPath, { cache: "force-cache" });
-  if (!response.ok) {
-    throw new Error(
-      `Offline model "${spec.fileName}" failed to load (status ${response.status}). Ensure bundled models are present.`
-    );
-  }
-  const modelBuffer = await response.arrayBuffer();
-  if (modelBuffer.byteLength < spec.minExpectedBytes) {
-    throw new Error(
-      `Local model "${spec.fileName}" is truncated (${modelBuffer.byteLength} bytes). Reinstall or run models:verify.`
-    );
-  }
+  const modelBuffer = await loadModelBuffer(spec);
 
   if (desiredBackend === "webgpu") {
     try {
@@ -222,7 +235,6 @@ function buildInputTensor(
     floatData[pixelCount * 2 + i] = (data[rgbaIdx + 2] / 255 - meanB) / stdB;
   }
 
-  // Clean up temporary canvas storage
   canvas.width = 0;
   canvas.height = 0;
 
@@ -307,7 +319,7 @@ export async function removeBackgroundOffline(params: {
   const availability = await verifyModelAvailable(modelId);
   if (!availability.available) {
     throw new Error(
-      availability.error || `Model "${spec.name}" is unavailable in the local bundle.`
+      availability.error || `Model "${spec.name}" is not available locally.`
     );
   }
 

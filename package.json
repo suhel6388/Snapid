@@ -4,8 +4,8 @@
   "private": true,
   "description": "Offline-first cross-platform desktop studio for passport & ID photos powered by Tauri 2, Next.js, and local ONNX AI models.",
   "scripts": {
-    "dev": "node scripts/copy-ort-assets.mjs && next dev",
-    "build": "node scripts/copy-ort-assets.mjs && next build",
+    "dev": "node scripts/copy-ort-assets.mjs && node scripts/ensure-default-model.mjs && next dev",
+    "build": "node scripts/copy-ort-assets.mjs && node scripts/ensure-default-model.mjs && next build",
     "start": "npx serve out",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -16,6 +16,7 @@
     "tauri:build:win": "tauri build --bundles nsis,msi",
     "tauri:build:mac": "tauri build --target universal-apple-darwin --bundles app,dmg",
     "tauri:build:linux": "tauri build --bundles deb,appimage",
+    "models:download": "node scripts/ensure-default-model.mjs",
     "models:verify": "node scripts/verify-models.mjs"
   },
   "dependencies": {
