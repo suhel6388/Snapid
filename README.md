@@ -63,4 +63,20 @@ Requires `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patch
 pnpm tauri:build:linux
 ```
 
+### Docker Compose (Next.js & Tauri-Only Container)
+Start the Next.js frontend container (`http://localhost:3000`):
+```bash
+docker compose up next
+```
+
+Run the Tauri-only container (installs Node + Rust + WebKitGTK dependencies and builds Linux `.deb` / `.AppImage` bundles):
+```bash
+docker compose run --rm tauri
+```
+
+Run Tauri in dev mode inside the container (using Xvfb/X11):
+```bash
+TAURI_MODE=dev docker compose up tauri
+```
+
 Automated cross-platform builds are also configured in `.github/workflows/build.yml`.

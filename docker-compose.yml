@@ -1,0 +1,49 @@
+services:
+  # Install dependencies, sync ONNX assets, and run Next.js dev server
+  next:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: next
+    container_name: passport-studio-next
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - next_node_modules:/app/node_modules
+      - next_cache:/app/.next
+      - models_cache:/app/public/models
+    environment:
+      - NODE_ENV=development
+      - NEXT_TELEMETRY_DISABLED=1
+    restart: unless-stopped
+
+  # Tauri-only container (installs all Node + Rust/WebKitGTK deps and builds/runs Tauri)
+  tauri:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tauri
+    container_name: passport-studio-tauri
+    volumes:
+      - .:/app
+      - tauri_node_modules:/app/node_modules
+      - cargo_registry:/usr/local/cargo/registry
+      - cargo_git:/usr/local/cargo/git
+      - tauri_target:/app/src-tauri/target
+      - models_cache:/app/public/models
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - TAURI_MODE=${TAURI_MODE:-build}
+      - DISPLAY=${DISPLAY:-:99}
+      - WEBKIT_DISABLE_COMPOSITING_MODE=1
+      - NO_STRIP=1
+
+volumes:
+  next_node_modules:
+  next_cache:
+  tauri_node_modules:
+  cargo_registry:
+  cargo_git:
+  tauri_target:
+  models_cache:
