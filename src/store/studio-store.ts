@@ -1,0 +1,424 @@
+import { create } from "zustand";
+import {
+  type BgRemovalProgress,
+  type ModelAvailability,
+  removeBackgroundOffline,
+  verifyAllBundledModels,
+} from "@/lib/bg-removal";
+import {
+  type ExportFormat,
+  type ImageAdjustments,
+  type LoadedPhoto,
+  type PhotoTransform,
+  disposeLoadedPhoto,
+} from "@/lib/image-processing";
+import { type BgModelId, DEFAULT_MODEL_ID, type ExecutionBackend } from "@/lib/models";
+import {
+  PASSPORT_TEMPLATES,
+  type PassportTemplate,
+  PRINT_PAPERS,
+  type PrintPaperPreset,
+  type Unit,
+  toMillimeters,
+  toPixels,
+} from "@/lib/templates";
+
+export type StudioTool =
+  | "move"
+  | "ai-bg"
+  | "brush-erase"
+  | "brush-restore"
+  | "adjust"
+  | "guides";
+
+export type ViewMode = "editor" | "sheet";
+export type InspectorTab = "template" | "background" | "adjust" | "export";
+
+interface StudioState {
+  // Image & AI mask state
+  photo: LoadedPhoto | null;
+  alphaMask: Uint8ClampedArray | null;
+  maskHistory: Uint8ClampedArray[];
+  maskFuture: Uint8ClampedArray[];
+  bgRemoved: boolean;
+  modelId: BgModelId;
+  executionBackend: ExecutionBackend;
+  lastUsedBackend: "webgpu" | "wasm" | null;
+  lastInferenceMs: number | null;
+  isProcessingBg: boolean;
+  bgProgress: BgRemovalProgress | null;
+  bgError: string | null;
+  modelAvailability: Record<BgModelId, ModelAvailability> | null;
+  maskThreshold: number;
+  maskFeather: number;
+
+  // Tool & UI state
+  activeTool: StudioTool;
+  brushSize: number;
+  viewMode: ViewMode;
+  inspectorTab: InspectorTab;
+  showGuides: boolean;
+  showShortcutsModal: boolean;
+  canvasZoom: number;
+
+  // Template & Custom Dimensions
+  templateId: string;
+  customWidth: number;
+  customHeight: number;
+  customUnit: Unit;
+  customDpi: number;
+  backgroundColor: string;
+
+  // Non-destructive transform & adjustments
+  transform: PhotoTransform;
+  adjustments: ImageAdjustments;
+
+  // Print sheet
+  paperId: string;
+  paperLandscape: boolean;
+  sheetMarginMm: number;
+  sheetGapMm: number;
+  requestedCopies: number;
+  showCutMarks: boolean;
+
+  // Export
+  exportFormat: ExportFormat;
+  jpegQuality: number;
+  defaultOutputDir: string | null;
+  lastExportPath: string | null;
+  isExporting: boolean;
+  statusMessage: string | null;
+
+  // Actions
+  setPhoto: (photo: LoadedPhoto) => void;
+  clearPhoto: () => void;
+  setActiveTool: (tool: StudioTool) => void;
+  setBrushSize: (size: number) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setInspectorTab: (tab: InspectorTab) => void;
+  setShowGuides: (show: boolean) => void;
+  setShowShortcutsModal: (show: boolean) => void;
+  setCanvasZoom: (zoom: number) => void;
+
+  setTemplateId: (id: string) => void;
+  setCustomDimensions: (patch: {
+    customWidth?: number;
+    customHeight?: number;
+    customUnit?: Unit;
+    customDpi?: number;
+  }) => void;
+  setBackgroundColor: (color: string) => void;
+
+  updateTransform: (patch: Partial<PhotoTransform>) => void;
+  resetTransform: () => void;
+  updateAdjustments: (patch: Partial<ImageAdjustments>) => void;
+  resetAdjustments: () => void;
+
+  setModelId: (id: BgModelId) => void;
+  setExecutionBackend: (backend: ExecutionBackend) => void;
+  setMaskThreshold: (v: number) => void;
+  setMaskFeather: (v: number) => void;
+  setBgRemoved: (v: boolean) => void;
+  checkModels: () => Promise<void>;
+  runBackgroundRemoval: (overrideModelId?: BgModelId) => Promise<void>;
+  pushMaskSnapshot: () => void;
+  commitMaskArray: (nextMask: Uint8ClampedArray) => void;
+  undoMask: () => void;
+  redoMask: () => void;
+
+  setPaperId: (id: string) => void;
+  setPaperLandscape: (landscape: boolean) => void;
+  setSheetSettings: (patch: {
+    sheetMarginMm?: number;
+    sheetGapMm?: number;
+    requestedCopies?: number;
+    showCutMarks?: boolean;
+  }) => void;
+
+  setExportSettings: (patch: {
+    exportFormat?: ExportFormat;
+    jpegQuality?: number;
+    defaultOutputDir?: string | null;
+    lastExportPath?: string | null;
+    isExporting?: boolean;
+    statusMessage?: string | null;
+  }) => void;
+}
+
+const DEFAULT_TRANSFORM: PhotoTransform = {
+  offsetX: 0,
+  offsetY: 0,
+  scale: 1,
+  rotation: 0,
+  flipX: false,
+};
+
+const DEFAULT_ADJUSTMENTS: ImageAdjustments = {
+  brightness: 0,
+  contrast: 0,
+  saturation: 0,
+  warmth: 0,
+};
+
+export const useStudioStore = create<StudioState>((set, get) => ({
+  photo: null,
+  alphaMask: null,
+  maskHistory: [],
+  maskFuture: [],
+  bgRemoved: false,
+  modelId: DEFAULT_MODEL_ID,
+  executionBackend: "auto",
+  lastUsedBackend: null,
+  lastInferenceMs: null,
+  isProcessingBg: false,
+  bgProgress: null,
+  bgError: null,
+  modelAvailability: null,
+  maskThreshold: 50,
+  maskFeather: 1,
+
+  activeTool: "move",
+  brushSize: 28,
+  viewMode: "editor",
+  inspectorTab: "template",
+  showGuides: true,
+  showShortcutsModal: false,
+  canvasZoom: 1,
+
+  templateId: "india-passport",
+  customWidth: 35,
+  customHeight: 45,
+  customUnit: "mm",
+  customDpi: 300,
+  backgroundColor: "#FFFFFF",
+
+  transform: { ...DEFAULT_TRANSFORM },
+  adjustments: { ...DEFAULT_ADJUSTMENTS },
+
+  paperId: "4x6",
+  paperLandscape: false,
+  sheetMarginMm: 4,
+  sheetGapMm: 2.5,
+  requestedCopies: 8,
+  showCutMarks: true,
+
+  exportFormat: "jpeg",
+  jpegQuality: 0.95,
+  defaultOutputDir: null,
+  lastExportPath: null,
+  isExporting: false,
+  statusMessage: null,
+
+  setPhoto: (nextPhoto) => {
+    const prev = get().photo;
+    if (prev && prev !== nextPhoto) {
+      disposeLoadedPhoto(prev);
+    }
+    set({
+      photo: nextPhoto,
+      alphaMask: null,
+      maskHistory: [],
+      maskFuture: [],
+      bgRemoved: false,
+      bgError: null,
+      bgProgress: null,
+      transform: { ...DEFAULT_TRANSFORM },
+      adjustments: { ...DEFAULT_ADJUSTMENTS },
+      viewMode: "editor",
+      statusMessage: `Loaded ${nextPhoto.fileName} (${nextPhoto.originalWidth}×${nextPhoto.originalHeight})`,
+    });
+  },
+
+  clearPhoto: () => {
+    disposeLoadedPhoto(get().photo);
+    set({
+      photo: null,
+      alphaMask: null,
+      maskHistory: [],
+      maskFuture: [],
+      bgRemoved: false,
+      bgError: null,
+      bgProgress: null,
+      transform: { ...DEFAULT_TRANSFORM },
+      adjustments: { ...DEFAULT_ADJUSTMENTS },
+      statusMessage: null,
+    });
+  },
+
+  setActiveTool: (activeTool) => set({ activeTool }),
+  setBrushSize: (brushSize) => set({ brushSize }),
+  setViewMode: (viewMode) => set({ viewMode }),
+  setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+  setShowGuides: (showGuides) => set({ showGuides }),
+  setShowShortcutsModal: (showShortcutsModal) => set({ showShortcutsModal }),
+  setCanvasZoom: (canvasZoom) =>
+    set({ canvasZoom: Math.min(3, Math.max(0.4, Number(canvasZoom.toFixed(2)))) }),
+
+  setTemplateId: (templateId) => {
+    const tpl = PASSPORT_TEMPLATES.find((t) => t.id === templateId);
+    set((s) => ({
+      templateId,
+      backgroundColor: tpl ? tpl.defaultBgColor : s.backgroundColor,
+    }));
+  },
+
+  setCustomDimensions: (patch) => set((s) => ({ ...s, ...patch })),
+  setBackgroundColor: (backgroundColor) => set({ backgroundColor }),
+
+  updateTransform: (patch) =>
+    set((s) => ({ transform: { ...s.transform, ...patch } })),
+  resetTransform: () => set({ transform: { ...DEFAULT_TRANSFORM } }),
+
+  updateAdjustments: (patch) =>
+    set((s) => ({ adjustments: { ...s.adjustments, ...patch } })),
+  resetAdjustments: () => set({ adjustments: { ...DEFAULT_ADJUSTMENTS } }),
+
+  setModelId: (modelId) => set({ modelId }),
+  setExecutionBackend: (executionBackend) => set({ executionBackend }),
+  setMaskThreshold: (maskThreshold) => set({ maskThreshold }),
+  setMaskFeather: (maskFeather) => set({ maskFeather }),
+  setBgRemoved: (bgRemoved) => set({ bgRemoved }),
+
+  checkModels: async () => {
+    const modelAvailability = await verifyAllBundledModels();
+    set({ modelAvailability });
+  },
+
+  runBackgroundRemoval: async (overrideModelId) => {
+    const { photo, modelId, executionBackend, isProcessingBg } = get();
+    if (!photo || isProcessingBg) return;
+
+    const chosenModel = overrideModelId ?? modelId;
+    set({
+      modelId: chosenModel,
+      isProcessingBg: true,
+      bgError: null,
+      bgProgress: {
+        stage: "verifying",
+        message: "Checking offline AI model...",
+        percent: 5,
+      },
+    });
+
+    try {
+      const result = await removeBackgroundOffline({
+        sourceImage: photo.workingCanvas,
+        targetWidth: photo.workingWidth,
+        targetHeight: photo.workingHeight,
+        modelId: chosenModel,
+        backend: executionBackend,
+        onProgress: (bgProgress) => set({ bgProgress }),
+      });
+
+      set({
+        alphaMask: result.alphaMask,
+        maskHistory: [],
+        maskFuture: [],
+        bgRemoved: true,
+        isProcessingBg: false,
+        bgProgress: null,
+        lastUsedBackend: result.backendUsed,
+        lastInferenceMs: result.durationMs,
+        statusMessage: `Background removed locally (${result.backendUsed.toUpperCase()} · ${result.durationMs} ms)`,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Background removal failed unexpectedly.";
+      set({
+        isProcessingBg: false,
+        bgProgress: null,
+        bgError: msg,
+        statusMessage: `AI Error: ${msg}`,
+      });
+    }
+  },
+
+  pushMaskSnapshot: () => {
+    const { alphaMask, photo, maskHistory } = get();
+    if (!photo) return;
+    const base =
+      alphaMask ?? new Uint8ClampedArray(photo.workingWidth * photo.workingHeight).fill(255);
+    const snapshot = new Uint8ClampedArray(base);
+    const nextHistory = [...maskHistory.slice(-19), snapshot];
+    set({ maskHistory: nextHistory, maskFuture: [] });
+  },
+
+  commitMaskArray: (nextMask) => {
+    set({ alphaMask: nextMask, bgRemoved: true });
+  },
+
+  undoMask: () => {
+    const { maskHistory, alphaMask, maskFuture } = get();
+    if (maskHistory.length === 0) return;
+    const previous = maskHistory[maskHistory.length - 1];
+    const nextHistory = maskHistory.slice(0, -1);
+    const nextFuture = alphaMask ? [new Uint8ClampedArray(alphaMask), ...maskFuture] : maskFuture;
+    set({
+      alphaMask: previous,
+      maskHistory: nextHistory,
+      maskFuture: nextFuture.slice(0, 20),
+      bgRemoved: true,
+    });
+  },
+
+  redoMask: () => {
+    const { maskFuture, alphaMask, maskHistory } = get();
+    if (maskFuture.length === 0) return;
+    const next = maskFuture[0];
+    const remaining = maskFuture.slice(1);
+    const nextHistory = alphaMask
+      ? [...maskHistory.slice(-19), new Uint8ClampedArray(alphaMask)]
+      : maskHistory;
+    set({
+      alphaMask: next,
+      maskHistory: nextHistory,
+      maskFuture: remaining,
+      bgRemoved: true,
+    });
+  },
+
+  setPaperId: (paperId) => set({ paperId }),
+  setPaperLandscape: (paperLandscape) => set({ paperLandscape }),
+  setSheetSettings: (patch) => set((s) => ({ ...s, ...patch })),
+  setExportSettings: (patch) => set((s) => ({ ...s, ...patch })),
+}));
+
+export function getActiveTemplateSpec(state: Pick<
+  StudioState,
+  "templateId" | "customWidth" | "customHeight" | "customUnit" | "customDpi"
+>): {
+  template: PassportTemplate;
+  widthMm: number;
+  heightMm: number;
+  widthPx: number;
+  heightPx: number;
+  dpi: number;
+} {
+  const base =
+    PASSPORT_TEMPLATES.find((t) => t.id === state.templateId) ?? PASSPORT_TEMPLATES[0];
+
+  const isCustom = base.id === "custom";
+  const width = isCustom ? Math.max(10, state.customWidth) : base.width;
+  const height = isCustom ? Math.max(10, state.customHeight) : base.height;
+  const unit = isCustom ? state.customUnit : base.unit;
+  const dpi = isCustom ? Math.min(1200, Math.max(72, state.customDpi)) : base.dpi;
+
+  return {
+    template: {
+      ...base,
+      width,
+      height,
+      unit,
+      dpi,
+    },
+    widthMm: toMillimeters(width, unit, dpi),
+    heightMm: toMillimeters(height, unit, dpi),
+    widthPx: toPixels(width, unit, dpi),
+    heightPx: toPixels(height, unit, dpi),
+    dpi,
+  };
+}
+
+export function getActivePaperPreset(paperId: string): PrintPaperPreset {
+  return PRINT_PAPERS.find((p) => p.id === paperId) ?? PRINT_PAPERS[0];
+}

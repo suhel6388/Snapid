@@ -1,0 +1,612 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Stage, Layer, Rect, Image as KonvaImage, Group, Line, Ellipse, Text, Circle } from "react-konva";
+import type Konva from "konva";
+import {
+  FolderOpen,
+  ImagePlus,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+} from "lucide-react";
+import {
+  buildProcessedSubjectCanvas,
+  loadImageFromBlob,
+} from "@/lib/image-processing";
+import { getActiveTemplateSpec, useStudioStore } from "@/store/studio-store";
+import { Button } from "@/components/ui/primitives";
+
+interface EditorCanvasProps {
+  onRequestOpenFile: () => void;
+}
+
+export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
+  const [stageSize, setStageSize] = useState({ width: 800, height: 600 });
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isPainting, setIsPainting] = useState(false);
+  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
+  const lastPaintPtRef = useRef<{ x: number; y: number } | null>(null);
+
+  const photo = useStudioStore((s) => s.photo);
+  const alphaMask = useStudioStore((s) => s.alphaMask);
+  const bgRemoved = useStudioStore((s) => s.bgRemoved);
+  const maskThreshold = useStudioStore((s) => s.maskThreshold);
+  const maskFeather = useStudioStore((s) => s.maskFeather);
+  const adjustments = useStudioStore((s) => s.adjustments);
+  const transform = useStudioStore((s) => s.transform);
+  const backgroundColor = useStudioStore((s) => s.backgroundColor);
+  const activeTool = useStudioStore((s) => s.activeTool);
+  const brushSize = useStudioStore((s) => s.brushSize);
+  const showGuides = useStudioStore((s) => s.showGuides);
+  const canvasZoom = useStudioStore((s) => s.canvasZoom);
+  const isProcessingBg = useStudioStore((s) => s.isProcessingBg);
+  const bgProgress = useStudioStore((s) => s.bgProgress);
+
+  const templateId = useStudioStore((s) => s.templateId);
+  const customWidth = useStudioStore((s) => s.customWidth);
+  const customHeight = useStudioStore((s) => s.customHeight);
+  const customUnit = useStudioStore((s) => s.customUnit);
+  const customDpi = useStudioStore((s) => s.customDpi);
+
+  const setPhoto = useStudioStore((s) => s.setPhoto);
+  const updateTransform = useStudioStore((s) => s.updateTransform);
+  const setCanvasZoom = useStudioStore((s) => s.setCanvasZoom);
+  const pushMaskSnapshot = useStudioStore((s) => s.pushMaskSnapshot);
+  const commitMaskArray = useStudioStore((s) => s.commitMaskArray);
+
+  const templateSpec = useMemo(
+    () =>
+      getActiveTemplateSpec({
+        templateId,
+        customWidth,
+        customHeight,
+        customUnit,
+        customDpi,
+      }),
+    [templateId, customWidth, customHeight, customUnit, customDpi]
+  );
+
+  // Track container dimensions smoothly for high-DPI Stage sizing
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          setStageSize({ width: Math.floor(width), height: Math.floor(height) });
+        }
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Build processed subject canvas whenever source, mask, feather, or adjustments change
+  const subjectCanvas = useMemo(() => {
+    if (!photo) return null;
+    return buildProcessedSubjectCanvas({
+      sourceCanvas: photo.workingCanvas,
+      alphaMask: bgRemoved ? alphaMask : null,
+      maskThreshold,
+      maskFeather,
+      adjustments,
+    });
+  }, [photo, alphaMask, bgRemoved, maskThreshold, maskFeather, adjustments]);
+
+  // Clean up transient processed subject canvas when replaced/unmounted
+  useEffect(() => {
+    return () => {
+      if (subjectCanvas) {
+        subjectCanvas.width = 0;
+        subjectCanvas.height = 0;
+      }
+    };
+  }, [subjectCanvas]);
+
+  // Checkerboard pattern canvas for transparent background preview
+  const checkerPatternImage = useMemo(() => {
+    if (typeof document === "undefined") return undefined;
+    const c = document.createElement("canvas");
+    c.width = 20;
+    c.height = 20;
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "#1f232b";
+      ctx.fillRect(0, 0, 20, 20);
+      ctx.fillStyle = "#2a2f3a";
+      ctx.fillRect(0, 0, 10, 10);
+      ctx.fillRect(10, 10, 10, 10);
+    }
+    return c;
+  }, []);
+
+  // Compute passport frame geometry centered inside the stage
+  const frameGeometry = useMemo(() => {
+    const pad = 72;
+    const availW = Math.max(180, stageSize.width - pad * 2);
+    const availH = Math.max(180, stageSize.height - pad * 2);
+    const aspect = templateSpec.widthPx / templateSpec.heightPx;
+
+    let baseW = availW;
+    let baseH = baseW / aspect;
+    if (baseH > availH) {
+      baseH = availH;
+      baseW = baseH * aspect;
+    }
+
+    const frameW = Math.round(baseW * canvasZoom);
+    const frameH = Math.round(baseH * canvasZoom);
+    const frameX = Math.round((stageSize.width - frameW) / 2);
+    const frameY = Math.round((stageSize.height - frameH) / 2);
+
+    return { frameX, frameY, frameW, frameH };
+  }, [stageSize, templateSpec.widthPx, templateSpec.heightPx, canvasZoom]);
+
+  const subjectLayout = useMemo(() => {
+    if (!photo) return null;
+    const { frameX, frameY, frameW, frameH } = frameGeometry;
+    const coverScale = Math.max(
+      frameW / photo.workingWidth,
+      frameH / photo.workingHeight
+    );
+    const effectiveScale = coverScale * transform.scale;
+    const centerX = frameX + frameW / 2 + transform.offsetX * frameW;
+    const centerY = frameY + frameH / 2 + transform.offsetY * frameH;
+    return {
+      effectiveScale,
+      centerX,
+      centerY,
+    };
+  }, [photo, frameGeometry, transform]);
+
+  const isBrushActive =
+    activeTool === "brush-erase" || activeTool === "brush-restore";
+
+  // Map a Stage pointer coordinate into working-image pixel coordinates for mask brushing
+  const stagePointToImagePoint = useCallback(
+    (sx: number, sy: number) => {
+      if (!photo || !subjectLayout) return null;
+      const dx = sx - subjectLayout.centerX;
+      const dy = sy - subjectLayout.centerY;
+      const rad = (-transform.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const rx = dx * cos - dy * sin;
+      const ry = dx * sin + dy * cos;
+      const scaleX = transform.flipX
+        ? -subjectLayout.effectiveScale
+        : subjectLayout.effectiveScale;
+      const scaleY = subjectLayout.effectiveScale;
+      const ix = rx / scaleX + photo.workingWidth / 2;
+      const iy = ry / scaleY + photo.workingHeight / 2;
+      return { x: ix, y: iy };
+    },
+    [photo, subjectLayout, transform.rotation, transform.flipX]
+  );
+
+  const paintStroke = useCallback(
+    (fromPt: { x: number; y: number }, toPt: { x: number; y: number }) => {
+      if (!photo || !subjectLayout) return;
+      const w = photo.workingWidth;
+      const h = photo.workingHeight;
+      const currentMask = useStudioStore.getState().alphaMask;
+      const mask = currentMask
+        ? new Uint8ClampedArray(currentMask)
+        : new Uint8ClampedArray(w * h).fill(255);
+
+      const radius = Math.max(
+        2,
+        (brushSize / 2) / subjectLayout.effectiveScale
+      );
+      const targetValue = activeTool === "brush-restore" ? 255 : 0;
+
+      const dist = Math.hypot(toPt.x - fromPt.x, toPt.y - fromPt.y);
+      const steps = Math.max(1, Math.ceil(dist / Math.max(1, radius * 0.25)));
+
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const cx = fromPt.x + (toPt.x - fromPt.x) * t;
+        const cy = fromPt.y + (toPt.y - fromPt.y) * t;
+
+        const minX = Math.max(0, Math.floor(cx - radius));
+        const maxX = Math.min(w - 1, Math.ceil(cx + radius));
+        const minY = Math.max(0, Math.floor(cy - radius));
+        const maxY = Math.min(h - 1, Math.ceil(cy + radius));
+
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const d = Math.hypot(x - cx, y - cy);
+            if (d <= radius) {
+              // Soft brush edge in outer 30%
+              const edgeStart = radius * 0.7;
+              const strength =
+                d <= edgeStart ? 1 : 1 - (d - edgeStart) / (radius - edgeStart);
+              const idx = y * w + x;
+              mask[idx] = Math.round(
+                mask[idx] * (1 - strength) + targetValue * strength
+              );
+            }
+          }
+        }
+      }
+
+      commitMaskArray(mask);
+    },
+    [photo, subjectLayout, brushSize, activeTool, commitMaskArray]
+  );
+
+  const handleStageMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (!isBrushActive || !photo) return;
+    const pos = e.target.getStage()?.getPointerPosition();
+    if (!pos) return;
+    const imgPt = stagePointToImagePoint(pos.x, pos.y);
+    if (!imgPt) return;
+    pushMaskSnapshot();
+    setIsPainting(true);
+    lastPaintPtRef.current = imgPt;
+    paintStroke(imgPt, imgPt);
+  };
+
+  const handleStageMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const pos = e.target.getStage()?.getPointerPosition();
+    if (!pos) return;
+    setCursorPos(pos);
+    if (!isPainting || !isBrushActive) return;
+    const imgPt = stagePointToImagePoint(pos.x, pos.y);
+    if (!imgPt) return;
+    const prev = lastPaintPtRef.current ?? imgPt;
+    paintStroke(prev, imgPt);
+    lastPaintPtRef.current = imgPt;
+  };
+
+  const handleStageMouseUp = () => {
+    setIsPainting(false);
+    lastPaintPtRef.current = null;
+  };
+
+  const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
+    if (!photo) return;
+    e.evt.preventDefault();
+    if (e.evt.ctrlKey || e.evt.metaKey) {
+      const delta = e.evt.deltaY > 0 ? -0.1 : 0.1;
+      setCanvasZoom(canvasZoom + delta);
+    } else {
+      const scaleFactor = e.evt.deltaY > 0 ? 0.95 : 1.05;
+      const nextScale = Math.min(4, Math.max(0.4, transform.scale * scaleFactor));
+      updateTransform({ scale: Number(nextScale.toFixed(3)) });
+    }
+  };
+
+  const handleDropFile = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingFile(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+    try {
+      const loaded = await loadImageFromBlob(file, file.name);
+      setPhoto(loaded);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const { frameX, frameY, frameW, frameH } = frameGeometry;
+  const { template } = templateSpec;
+
+  const crownY = frameY + frameH * template.crownTopRatio;
+  const eyeY = frameY + frameH * template.eyeLineFromTop;
+  const chinMaxY =
+    frameY + frameH * (template.crownTopRatio + template.headHeightRatio[1]);
+  const headCenterY = (crownY + chinMaxY) / 2;
+  const headRadiusY = Math.max(24, (chinMaxY - crownY) / 2);
+  const headRadiusX = headRadiusY * 0.72;
+
+  return (
+    <div
+      ref={containerRef}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDraggingFile(true);
+      }}
+      onDragLeave={() => setIsDraggingFile(false)}
+      onDrop={handleDropFile}
+      className="relative flex-1 h-full overflow-hidden bg-[#0b0d11] select-none"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 50% 45%, rgba(99,102,241,0.06), transparent 65%)",
+      }}
+    >
+      {/* Empty state when no photo is loaded */}
+      {!photo && (
+        <div className="absolute inset-0 flex items-center justify-center p-6">
+          <div
+            className={`w-full max-w-md rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
+              isDraggingFile
+                ? "border-indigo-400 bg-indigo-500/10 scale-[1.01]"
+                : "border-zinc-800 bg-zinc-900/60"
+            }`}
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
+              <ImagePlus className="h-7 w-7" />
+            </div>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Open a Portrait Photograph
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+              Drag and drop a JPG, PNG, or WebP photo here, or open one from your
+              computer. All AI processing stays 100% offline on this device.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <Button size="lg" onClick={onRequestOpenFile}>
+                <FolderOpen className="h-4 w-4" />
+                Open Photograph
+              </Button>
+            </div>
+            <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-zinc-500">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Local ONNX Runtime · Zero Uploads · No Cloud APIs</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive React Konva Stage */}
+      {photo && subjectCanvas && subjectLayout && (
+        <Stage
+          ref={stageRef}
+          width={stageSize.width}
+          height={stageSize.height}
+          onMouseDown={handleStageMouseDown}
+          onMouseMove={handleStageMouseMove}
+          onMouseUp={handleStageMouseUp}
+          onMouseLeave={() => {
+            handleStageMouseUp();
+            setCursorPos(null);
+          }}
+          onWheel={handleWheel}
+          className={
+            isBrushActive
+              ? "cursor-none"
+              : "cursor-grab active:cursor-grabbing"
+          }
+        >
+          <Layer>
+            {/* Subtle dimmed canvas backdrop */}
+            <Rect
+              x={0}
+              y={0}
+              width={stageSize.width}
+              height={stageSize.height}
+              fill="transparent"
+            />
+
+            {/* Clipped Passport Frame */}
+            <Group
+              clipX={frameX}
+              clipY={frameY}
+              clipWidth={frameW}
+              clipHeight={frameH}
+            >
+              {/* Checkerboard under-layer */}
+              <Rect
+                x={frameX}
+                y={frameY}
+                width={frameW}
+                height={frameH}
+                fillPatternImage={checkerPatternImage as unknown as HTMLImageElement}
+                fillPatternRepeat="repeat"
+              />
+
+              {/* Background replacement color */}
+              {backgroundColor !== "transparent" && (
+                <Rect
+                  x={frameX}
+                  y={frameY}
+                  width={frameW}
+                  height={frameH}
+                  fill={backgroundColor}
+                />
+              )}
+
+              {/* Subject Bitmap */}
+              <KonvaImage
+                image={subjectCanvas}
+                x={subjectLayout.centerX}
+                y={subjectLayout.centerY}
+                offsetX={photo.workingWidth / 2}
+                offsetY={photo.workingHeight / 2}
+                scaleX={
+                  transform.flipX
+                    ? -subjectLayout.effectiveScale
+                    : subjectLayout.effectiveScale
+                }
+                scaleY={subjectLayout.effectiveScale}
+                rotation={transform.rotation}
+                draggable={!isBrushActive}
+                onDragEnd={(evt) => {
+                  const nx = (evt.target.x() - (frameX + frameW / 2)) / frameW;
+                  const ny = (evt.target.y() - (frameY + frameH / 2)) / frameH;
+                  updateTransform({ offsetX: nx, offsetY: ny });
+                }}
+              />
+            </Group>
+
+            {/* Frame Border */}
+            <Rect
+              x={frameX}
+              y={frameY}
+              width={frameW}
+              height={frameH}
+              stroke="#6366f1"
+              strokeWidth={1.5}
+              listening={false}
+            />
+
+            {/* Biometric Passport Alignment Overlay Guides */}
+            {showGuides && (
+              <Group listening={false}>
+                {/* Center vertical axis */}
+                <Line
+                  points={[
+                    frameX + frameW / 2,
+                    frameY,
+                    frameX + frameW / 2,
+                    frameY + frameH,
+                  ]}
+                  stroke="rgba(99, 102, 241, 0.5)"
+                  strokeWidth={1}
+                  dash={[5, 5]}
+                />
+                {/* Head zone oval */}
+                <Ellipse
+                  x={frameX + frameW / 2}
+                  y={headCenterY}
+                  radiusX={headRadiusX}
+                  radiusY={headRadiusY}
+                  stroke="rgba(52, 211, 153, 0.7)"
+                  strokeWidth={1.25}
+                  dash={[6, 4]}
+                />
+                {/* Crown line */}
+                <Line
+                  points={[frameX, crownY, frameX + frameW, crownY]}
+                  stroke="rgba(52, 211, 153, 0.55)"
+                  strokeWidth={1}
+                  dash={[3, 3]}
+                />
+                <Text
+                  x={frameX + 8}
+                  y={crownY - 14}
+                  text="Crown"
+                  fontSize={10}
+                  fill="rgba(52, 211, 153, 0.9)"
+                />
+                {/* Eye line */}
+                <Line
+                  points={[frameX, eyeY, frameX + frameW, eyeY]}
+                  stroke="rgba(56, 189, 248, 0.7)"
+                  strokeWidth={1}
+                  dash={[4, 3]}
+                />
+                <Text
+                  x={frameX + 8}
+                  y={eyeY - 14}
+                  text="Eye Line"
+                  fontSize={10}
+                  fill="rgba(56, 189, 248, 0.95)"
+                />
+                {/* Chin line */}
+                <Line
+                  points={[frameX, chinMaxY, frameX + frameW, chinMaxY]}
+                  stroke="rgba(251, 191, 36, 0.6)"
+                  strokeWidth={1}
+                  dash={[3, 3]}
+                />
+                <Text
+                  x={frameX + 8}
+                  y={chinMaxY + 4}
+                  text="Chin Zone"
+                  fontSize={10}
+                  fill="rgba(251, 191, 36, 0.9)"
+                />
+              </Group>
+            )}
+
+            {/* Brush Cursor Indicator */}
+            {isBrushActive && cursorPos && (
+              <Circle
+                x={cursorPos.x}
+                y={cursorPos.y}
+                radius={brushSize / 2}
+                stroke={
+                  activeTool === "brush-restore" ? "#34d399" : "#f87171"
+                }
+                strokeWidth={1.5}
+                listening={false}
+              />
+            )}
+          </Layer>
+        </Stage>
+      )}
+
+      {/* Top-Left Dimensions HUD */}
+      {photo && (
+        <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/85 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
+          <span className="font-semibold text-zinc-100">{template.name}</span>
+          <span className="text-zinc-600">•</span>
+          <span className="tabular-nums text-zinc-400">
+            {templateSpec.widthPx} × {templateSpec.heightPx} px @ {templateSpec.dpi} DPI
+          </span>
+        </div>
+      )}
+
+      {/* Bottom Floating Canvas Zoom Controls */}
+      {photo && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950/90 px-2 py-1 shadow-lg backdrop-blur">
+          <button
+            type="button"
+            title="Zoom Out View"
+            onClick={() => setCanvasZoom(canvasZoom - 0.15)}
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+          >
+            <ZoomOut className="h-3.5 w-3.5" />
+          </button>
+          <span className="min-w-11 text-center text-[11px] tabular-nums text-zinc-300">
+            {Math.round(canvasZoom * 100)}%
+          </span>
+          <button
+            type="button"
+            title="Zoom In View"
+            onClick={() => setCanvasZoom(canvasZoom + 0.15)}
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+          >
+            <ZoomIn className="h-3.5 w-3.5" />
+          </button>
+          <div className="mx-1 h-4 w-px bg-zinc-800" />
+          <button
+            type="button"
+            title="Fit View"
+            onClick={() => setCanvasZoom(1)}
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* AI Inference Progress Overlay */}
+      {isProcessingBg && bgProgress && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/70 backdrop-blur-sm">
+          <div className="w-80 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
+            <div className="flex items-center gap-2.5 text-sm font-semibold text-zinc-100">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+              <span>Local AI Background Removal</span>
+            </div>
+            <p className="mt-2 text-xs text-zinc-400">{bgProgress.message}</p>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+              <div
+                className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                style={{ width: `${bgProgress.percent}%` }}
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="h-3 w-3 text-indigo-400" />
+                Running 100% offline
+              </span>
+              <span className="tabular-nums">{bgProgress.percent}%</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

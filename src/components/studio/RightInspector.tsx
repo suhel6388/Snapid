@@ -1,0 +1,915 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Download,
+  ExternalLink,
+  FolderCheck,
+  FolderOpen,
+  Layers,
+  Palette,
+  Printer,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+} from "lucide-react";
+import { isWebGpuSupported } from "@/lib/bg-removal";
+import { BUNDLED_MODELS, type BgModelId, type ExecutionBackend } from "@/lib/models";
+import {
+  BACKGROUND_SWATCHES,
+  PASSPORT_TEMPLATES,
+  PRINT_PAPERS,
+  type Unit,
+  computePrintSheetLayout,
+} from "@/lib/templates";
+import { cn } from "@/lib/utils";
+import {
+  getActivePaperPreset,
+  getActiveTemplateSpec,
+  type InspectorTab,
+  useStudioStore,
+} from "@/store/studio-store";
+import {
+  Badge,
+  Button,
+  Input,
+  Label,
+  Separator,
+  SliderControl,
+  SwitchControl,
+} from "@/components/ui/primitives";
+
+interface RightInspectorProps {
+  onExportSingle: () => void;
+  onExportSheet: () => void;
+  onPickOutputFolder: () => void;
+  onOpenLastExport: () => void;
+  onRevealLastExport: () => void;
+  isDesktop: boolean;
+}
+
+export default function RightInspector({
+  onExportSingle,
+  onExportSheet,
+  onPickOutputFolder,
+  onOpenLastExport,
+  onRevealLastExport,
+  isDesktop,
+}: RightInspectorProps) {
+  const [templateFilter, setTemplateFilter] = useState<
+    "all" | "india" | "international" | "custom"
+  >("all");
+  const [webGpuAvailable, setWebGpuAvailable] = useState<boolean | null>(null);
+
+  const photo = useStudioStore((s) => s.photo);
+  const inspectorTab = useStudioStore((s) => s.inspectorTab);
+  const setInspectorTab = useStudioStore((s) => s.setInspectorTab);
+  const setViewMode = useStudioStore((s) => s.setViewMode);
+  const viewMode = useStudioStore((s) => s.viewMode);
+
+  // Template & Background
+  const templateId = useStudioStore((s) => s.templateId);
+  const customWidth = useStudioStore((s) => s.customWidth);
+  const customHeight = useStudioStore((s) => s.customHeight);
+  const customUnit = useStudioStore((s) => s.customUnit);
+  const customDpi = useStudioStore((s) => s.customDpi);
+  const backgroundColor = useStudioStore((s) => s.backgroundColor);
+  const setTemplateId = useStudioStore((s) => s.setTemplateId);
+  const setCustomDimensions = useStudioStore((s) => s.setCustomDimensions);
+  const setBackgroundColor = useStudioStore((s) => s.setBackgroundColor);
+
+  // AI BG state
+  const modelId = useStudioStore((s) => s.modelId);
+  const executionBackend = useStudioStore((s) => s.executionBackend);
+  const lastUsedBackend = useStudioStore((s) => s.lastUsedBackend);
+  const lastInferenceMs = useStudioStore((s) => s.lastInferenceMs);
+  const isProcessingBg = useStudioStore((s) => s.isProcessingBg);
+  const bgError = useStudioStore((s) => s.bgError);
+  const alphaMask = useStudioStore((s) => s.alphaMask);
+  const bgRemoved = useStudioStore((s) => s.bgRemoved);
+  const modelAvailability = useStudioStore((s) => s.modelAvailability);
+  const maskThreshold = useStudioStore((s) => s.maskThreshold);
+  const maskFeather = useStudioStore((s) => s.maskFeather);
+  const activeTool = useStudioStore((s) => s.activeTool);
+  const brushSize = useStudioStore((s) => s.brushSize);
+
+  const setModelId = useStudioStore((s) => s.setModelId);
+  const setExecutionBackend = useStudioStore((s) => s.setExecutionBackend);
+  const setMaskThreshold = useStudioStore((s) => s.setMaskThreshold);
+  const setMaskFeather = useStudioStore((s) => s.setMaskFeather);
+  const setBgRemoved = useStudioStore((s) => s.setBgRemoved);
+  const setBrushSize = useStudioStore((s) => s.setBrushSize);
+  const setActiveTool = useStudioStore((s) => s.setActiveTool);
+  const runBackgroundRemoval = useStudioStore((s) => s.runBackgroundRemoval);
+  const checkModels = useStudioStore((s) => s.checkModels);
+
+  // Adjustments & Transform
+  const transform = useStudioStore((s) => s.transform);
+  const adjustments = useStudioStore((s) => s.adjustments);
+  const updateTransform = useStudioStore((s) => s.updateTransform);
+  const resetTransform = useStudioStore((s) => s.resetTransform);
+  const updateAdjustments = useStudioStore((s) => s.updateAdjustments);
+  const resetAdjustments = useStudioStore((s) => s.resetAdjustments);
+
+  // Print sheet & Export
+  const paperId = useStudioStore((s) => s.paperId);
+  const paperLandscape = useStudioStore((s) => s.paperLandscape);
+  const sheetMarginMm = useStudioStore((s) => s.sheetMarginMm);
+  const sheetGapMm = useStudioStore((s) => s.sheetGapMm);
+  const requestedCopies = useStudioStore((s) => s.requestedCopies);
+  const showCutMarks = useStudioStore((s) => s.showCutMarks);
+  const exportFormat = useStudioStore((s) => s.exportFormat);
+  const jpegQuality = useStudioStore((s) => s.jpegQuality);
+  const defaultOutputDir = useStudioStore((s) => s.defaultOutputDir);
+  const lastExportPath = useStudioStore((s) => s.lastExportPath);
+  const isExporting = useStudioStore((s) => s.isExporting);
+
+  const setPaperId = useStudioStore((s) => s.setPaperId);
+  const setPaperLandscape = useStudioStore((s) => s.setPaperLandscape);
+  const setSheetSettings = useStudioStore((s) => s.setSheetSettings);
+  const setExportSettings = useStudioStore((s) => s.setExportSettings);
+
+  useEffect(() => {
+    checkModels();
+    isWebGpuSupported().then(setWebGpuAvailable);
+  }, [checkModels]);
+
+  const templateSpec = useMemo(
+    () =>
+      getActiveTemplateSpec({
+        templateId,
+        customWidth,
+        customHeight,
+        customUnit,
+        customDpi,
+      }),
+    [templateId, customWidth, customHeight, customUnit, customDpi]
+  );
+
+  const paper = useMemo(() => getActivePaperPreset(paperId), [paperId]);
+  const sheetLayout = useMemo(
+    () =>
+      computePrintSheetLayout({
+        paperWidthMm: paper.widthMm,
+        paperHeightMm: paper.heightMm,
+        landscape: paperLandscape,
+        photoWidthMm: templateSpec.widthMm,
+        photoHeightMm: templateSpec.heightMm,
+        dpi: templateSpec.dpi,
+        marginMm: sheetMarginMm,
+        gapMm: sheetGapMm,
+        requestedCopies,
+      }),
+    [
+      paper,
+      paperLandscape,
+      templateSpec.widthMm,
+      templateSpec.heightMm,
+      templateSpec.dpi,
+      sheetMarginMm,
+      sheetGapMm,
+      requestedCopies,
+    ]
+  );
+
+  const filteredTemplates = useMemo(() => {
+    if (templateFilter === "all") return PASSPORT_TEMPLATES;
+    return PASSPORT_TEMPLATES.filter((t) => t.category === templateFilter);
+  }, [templateFilter]);
+
+  const tabs: {
+    id: InspectorTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: "template", label: "Template", icon: Layers },
+    { id: "background", label: "AI & BG", icon: Sparkles },
+    { id: "adjust", label: "Adjust", icon: Sliders },
+    { id: "export", label: "Export", icon: Download },
+  ];
+
+  const activeModelStatus = modelAvailability?.[modelId];
+
+  return (
+    <aside className="flex w-80 lg:w-[340px] shrink-0 flex-col border-l border-zinc-800/90 bg-[#101217]">
+      {/* Tab Bar */}
+      <div className="grid grid-cols-4 border-b border-zinc-800/90 bg-[#0d0f13] p-1">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active = inspectorTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setInspectorTab(tab.id)}
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-lg py-2 text-[11px] font-medium transition-colors cursor-pointer",
+                active
+                  ? "bg-zinc-800 text-white shadow-sm"
+                  : "text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Scrollable Inspector Content */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        {/* ================= TEMPLATE TAB ================= */}
+        {inspectorTab === "template" && (
+          <>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label>Country / Standard</Label>
+                <span className="text-[11px] tabular-nums text-indigo-300">
+                  {templateSpec.widthPx} × {templateSpec.heightPx} px
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-1 rounded-lg bg-zinc-900 p-1 border border-zinc-800">
+                {(["all", "india", "international", "custom"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setTemplateFilter(cat)}
+                    className={cn(
+                      "rounded-md py-1 text-[10px] font-medium capitalize transition-colors cursor-pointer",
+                      templateFilter === cat
+                        ? "bg-indigo-600 text-white"
+                        : "text-zinc-400 hover:text-zinc-200"
+                    )}
+                  >
+                    {cat === "international" ? "Global" : cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              {filteredTemplates.map((tpl) => {
+                const selected = tpl.id === templateId;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setTemplateId(tpl.id)}
+                    className={cn(
+                      "w-full rounded-xl border p-2.5 text-left transition-all cursor-pointer",
+                      selected
+                        ? "border-indigo-500/70 bg-indigo-500/10"
+                        : "border-zinc-800/90 bg-zinc-900/50 hover:border-zinc-700"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-zinc-100">
+                        {tpl.name}
+                      </span>
+                      <Badge variant={tpl.category === "india" ? "warning" : "muted"}>
+                        {tpl.id === "custom"
+                          ? `${customWidth}×${customHeight} ${customUnit}`
+                          : `${tpl.width}×${tpl.height} ${tpl.unit}`}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-zinc-400">
+                      {tpl.notes}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {templateId === "custom" && (
+              <div className="space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3">
+                <div className="text-xs font-semibold text-indigo-200">
+                  Custom Dimensions
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <Label>Width</Label>
+                    <Input
+                      type="number"
+                      min={10}
+                      max={4000}
+                      value={customWidth}
+                      onChange={(e) =>
+                        setCustomDimensions({
+                          customWidth: Math.max(1, Number(e.target.value) || 35),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Height</Label>
+                    <Input
+                      type="number"
+                      min={10}
+                      max={4000}
+                      value={customHeight}
+                      onChange={(e) =>
+                        setCustomDimensions({
+                          customHeight: Math.max(1, Number(e.target.value) || 45),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Unit</Label>
+                    <select
+                      value={customUnit}
+                      onChange={(e) =>
+                        setCustomDimensions({ customUnit: e.target.value as Unit })
+                      }
+                      className="h-8 w-full rounded-md border border-zinc-700/80 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value="mm">Millimeters (mm)</option>
+                      <option value="in">Inches (in)</option>
+                      <option value="px">Pixels (px)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label>DPI</Label>
+                    <select
+                      value={customDpi}
+                      onChange={(e) =>
+                        setCustomDimensions({ customDpi: Number(e.target.value) })
+                      }
+                      className="h-8 w-full rounded-md border border-zinc-700/80 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value={300}>300 DPI (Print)</option>
+                      <option value={600}>600 DPI (Ultra)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ================= AI & BACKGROUND TAB ================= */}
+        {inspectorTab === "background" && (
+          <>
+            {/* Local AI Model Picker */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label>Offline AI Model</Label>
+                {activeModelStatus?.available ? (
+                  <Badge variant="success">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Bundled Offline
+                  </Badge>
+                ) : (
+                  <Badge variant="warning">
+                    <AlertTriangle className="h-3 w-3" />
+                    Checking...
+                  </Badge>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                {BUNDLED_MODELS.map((m) => {
+                  const selected = modelId === m.id;
+                  const status = modelAvailability?.[m.id];
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setModelId(m.id as BgModelId)}
+                      className={cn(
+                        "w-full rounded-xl border p-2.5 text-left transition-all cursor-pointer",
+                        selected
+                          ? "border-indigo-500/70 bg-indigo-500/10"
+                          : "border-zinc-800/90 bg-zinc-900/50 hover:border-zinc-700"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-zinc-100">
+                          {m.name}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <Badge variant={m.badge === "Default" ? "default" : "muted"}>
+                            {m.badge}
+                          </Badge>
+                          <span className="text-[10px] tabular-nums text-zinc-400">
+                            {m.sizeLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-zinc-400">
+                        {m.description}
+                      </p>
+                      {status && !status.available && (
+                        <p className="mt-1 text-[10px] text-red-400">
+                          {status.error}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Execution Provider */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5">
+                  <Cpu className="h-3.5 w-3.5" />
+                  ONNX Acceleration
+                </Label>
+                <span className="text-[10px] text-zinc-400">
+                  WebGPU: {webGpuAvailable === null ? "..." : webGpuAvailable ? "Available" : "CPU Fallback"}
+                </span>
+              </div>
+              <select
+                value={executionBackend}
+                onChange={(e) =>
+                  setExecutionBackend(e.target.value as ExecutionBackend)
+                }
+                className="h-8 w-full rounded-md border border-zinc-700/80 bg-zinc-900 px-2.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="auto">Auto (WebGPU with WASM fallback)</option>
+                <option value="webgpu" disabled={webGpuAvailable === false}>
+                  WebGPU (GPU Accelerated)
+                </option>
+                <option value="wasm">WASM CPU (Maximum Compatibility)</option>
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Button
+                className="w-full h-9 text-xs font-semibold"
+                disabled={!photo || isProcessingBg || activeModelStatus?.available === false}
+                onClick={() => runBackgroundRemoval()}
+              >
+                <Sparkles className="h-4 w-4" />
+                {alphaMask ? "Re-run AI Background Removal" : "Remove Background Locally"}
+              </Button>
+
+              {lastUsedBackend && lastInferenceMs !== null && (
+                <div className="flex items-center justify-between rounded-lg bg-zinc-900/80 px-2.5 py-1.5 text-[11px] text-zinc-400 border border-zinc-800">
+                  <span>Last run: {lastUsedBackend.toUpperCase()}</span>
+                  <span className="tabular-nums">{lastInferenceMs} ms</span>
+                </div>
+              )}
+
+              {bgError && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-[11px] text-red-300">
+                  {bgError}
+                </div>
+              )}
+            </div>
+
+            {alphaMask && (
+              <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
+                <SwitchControl
+                  label="Apply Cutout Mask"
+                  description="Toggle original vs removed background"
+                  checked={bgRemoved}
+                  onChange={setBgRemoved}
+                />
+                <SliderControl
+                  label="Edge Threshold"
+                  value={maskThreshold}
+                  min={10}
+                  max={90}
+                  onChange={setMaskThreshold}
+                  onReset={() => setMaskThreshold(50)}
+                />
+                <SliderControl
+                  label="Edge Feathering"
+                  value={maskFeather}
+                  min={0}
+                  max={8}
+                  unit=" px"
+                  onChange={setMaskFeather}
+                  onReset={() => setMaskFeather(1)}
+                />
+              </div>
+            )}
+
+            {(activeTool === "brush-erase" || activeTool === "brush-restore") && (
+              <div className="space-y-2 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3">
+                <div className="flex items-center justify-between text-xs font-medium text-indigo-200">
+                  <span>
+                    {activeTool === "brush-erase"
+                      ? "Erase Mask Brush"
+                      : "Restore Mask Brush"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTool("move")}
+                    className="text-[10px] text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+                <SliderControl
+                  label="Brush Diameter"
+                  value={brushSize}
+                  min={6}
+                  max={100}
+                  unit=" px"
+                  onChange={setBrushSize}
+                />
+              </div>
+            )}
+
+            <Separator />
+
+            {/* Background Color Replacement */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5" />
+                  Background Color
+                </Label>
+                <span className="text-[11px] font-mono text-zinc-400 uppercase">
+                  {backgroundColor}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                {BACKGROUND_SWATCHES.map((swatch) => {
+                  const active = backgroundColor === swatch.color;
+                  return (
+                    <button
+                      key={swatch.name}
+                      type="button"
+                      title={swatch.name}
+                      onClick={() => setBackgroundColor(swatch.color)}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-lg border p-1.5 transition-all cursor-pointer",
+                        active
+                          ? "border-indigo-400 bg-indigo-500/15"
+                          : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700"
+                      )}
+                    >
+                      <span
+                        className="h-5 w-full rounded border border-zinc-700/80"
+                        style={
+                          swatch.color === "transparent"
+                            ? {
+                                backgroundImage:
+                                  "linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #333 75%), linear-gradient(-45deg, transparent 75%, #333 75%)",
+                                backgroundSize: "8px 8px",
+                                backgroundPosition: "0 0, 0 4px, 4px -4px, -4px 0",
+                              }
+                            : { backgroundColor: swatch.color }
+                        }
+                      />
+                      <span className="text-[9px] text-zinc-400 truncate w-full text-center">
+                        {swatch.name.split(" ")[0]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="color"
+                  aria-label="Custom Background Color"
+                  value={backgroundColor === "transparent" ? "#ffffff" : backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  className="h-8 w-10 cursor-pointer rounded border border-zinc-700 bg-zinc-900 p-0.5"
+                />
+                <Input
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  placeholder="#FFFFFF"
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ================= ADJUST TAB ================= */}
+        {inspectorTab === "adjust" && (
+          <>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Framing & Alignment</Label>
+                <button
+                  type="button"
+                  onClick={resetTransform}
+                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              </div>
+              <SliderControl
+                label="Photo Scale"
+                value={Number(transform.scale.toFixed(2))}
+                min={0.5}
+                max={3}
+                step={0.02}
+                unit="×"
+                onChange={(scale) => updateTransform({ scale })}
+                onReset={() => updateTransform({ scale: 1 })}
+              />
+              <SliderControl
+                label="Straighten"
+                value={Math.round(transform.rotation)}
+                min={-45}
+                max={45}
+                step={1}
+                unit="°"
+                onChange={(rotation) => updateTransform({ rotation })}
+                onReset={() => updateTransform({ rotation: 0 })}
+              />
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Color & Lighting</Label>
+                <button
+                  type="button"
+                  onClick={resetAdjustments}
+                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              </div>
+              <SliderControl
+                label="Brightness"
+                value={adjustments.brightness}
+                min={-40}
+                max={40}
+                onChange={(brightness) => updateAdjustments({ brightness })}
+                onReset={() => updateAdjustments({ brightness: 0 })}
+              />
+              <SliderControl
+                label="Contrast"
+                value={adjustments.contrast}
+                min={-40}
+                max={40}
+                onChange={(contrast) => updateAdjustments({ contrast })}
+                onReset={() => updateAdjustments({ contrast: 0 })}
+              />
+              <SliderControl
+                label="Saturation"
+                value={adjustments.saturation}
+                min={-50}
+                max={50}
+                onChange={(saturation) => updateAdjustments({ saturation })}
+                onReset={() => updateAdjustments({ saturation: 0 })}
+              />
+              <SliderControl
+                label="Warmth"
+                value={adjustments.warmth}
+                min={-40}
+                max={40}
+                onChange={(warmth) => updateAdjustments({ warmth })}
+                onReset={() => updateAdjustments({ warmth: 0 })}
+              />
+            </div>
+          </>
+        )}
+
+        {/* ================= EXPORT & PRINT TAB ================= */}
+        {inspectorTab === "export" && (
+          <>
+            {/* Mode Switch */}
+            <div className="space-y-2">
+              <Label>Layout Mode</Label>
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-900 p-1 border border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("editor")}
+                  className={cn(
+                    "rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    viewMode === "editor"
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  )}
+                >
+                  Single Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("sheet")}
+                  className={cn(
+                    "rounded-lg py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    viewMode === "sheet"
+                      ? "bg-indigo-600 text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  )}
+                >
+                  Print Sheet (4×6 / A4)
+                </button>
+              </div>
+            </div>
+
+            {/* Print Sheet Config */}
+            <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                  <Printer className="h-3.5 w-3.5 text-indigo-400" />
+                  Print Sheet Setup
+                </span>
+                <Badge variant="default">
+                  {sheetLayout.placements.length} / {sheetLayout.maxCopies} fit
+                </Badge>
+              </div>
+
+              <div className="space-y-1">
+                <Label>Paper Size</Label>
+                <select
+                  value={paperId}
+                  onChange={(e) => {
+                    setPaperId(e.target.value);
+                    setViewMode("sheet");
+                  }}
+                  className="h-8 w-full rounded-md border border-zinc-700/80 bg-zinc-900 px-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                >
+                  {PRINT_PAPERS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <SwitchControl
+                label="Landscape Orientation"
+                checked={paperLandscape}
+                onChange={(v) => {
+                  setPaperLandscape(v);
+                  setViewMode("sheet");
+                }}
+              />
+
+              <SliderControl
+                label="Copies on Sheet"
+                value={Math.min(requestedCopies, Math.max(1, sheetLayout.maxCopies))}
+                min={1}
+                max={Math.max(1, sheetLayout.maxCopies)}
+                onChange={(requestedCopies) =>
+                  setSheetSettings({ requestedCopies })
+                }
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <SliderControl
+                  label="Margin"
+                  value={sheetMarginMm}
+                  min={0}
+                  max={20}
+                  step={0.5}
+                  unit=" mm"
+                  onChange={(sheetMarginMm) => setSheetSettings({ sheetMarginMm })}
+                />
+                <SliderControl
+                  label="Gap"
+                  value={sheetGapMm}
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  unit=" mm"
+                  onChange={(sheetGapMm) => setSheetSettings({ sheetGapMm })}
+                />
+              </div>
+
+              <SwitchControl
+                label="Cut Lines & Crop Marks"
+                checked={showCutMarks}
+                onChange={(showCutMarks) => setSheetSettings({ showCutMarks })}
+              />
+            </div>
+
+            <Separator />
+
+            {/* File Format & Folder */}
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Output Format</Label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(["jpeg", "png", "pdf"] as const).map((fmt) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => setExportSettings({ exportFormat: fmt })}
+                      className={cn(
+                        "rounded-lg border py-1.5 text-xs font-semibold uppercase transition-colors cursor-pointer",
+                        exportFormat === fmt
+                          ? "border-indigo-500 bg-indigo-600/20 text-indigo-200"
+                          : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                      )}
+                    >
+                      {fmt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {exportFormat !== "png" && (
+                <SliderControl
+                  label="JPEG Quality"
+                  value={Math.round(jpegQuality * 100)}
+                  min={70}
+                  max={100}
+                  unit="%"
+                  onChange={(v) => setExportSettings({ jpegQuality: v / 100 })}
+                />
+              )}
+
+              {isDesktop && (
+                <div className="space-y-1.5">
+                  <Label>Quick-Save Folder (Optional)</Label>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 justify-start truncate"
+                      onClick={onPickOutputFolder}
+                    >
+                      <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {defaultOutputDir || "Ask location each export"}
+                      </span>
+                    </Button>
+                    {defaultOutputDir && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setExportSettings({ defaultOutputDir: null })
+                        }
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Export Actions */}
+            <div className="space-y-2 pt-1">
+              <Button
+                className="w-full h-9"
+                disabled={!photo || isExporting}
+                onClick={onExportSingle}
+              >
+                <Download className="h-4 w-4" />
+                Export Single Photo ({templateSpec.widthPx}×{templateSpec.heightPx})
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-full h-9"
+                disabled={!photo || isExporting || sheetLayout.maxCopies === 0}
+                onClick={onExportSheet}
+              >
+                <Printer className="h-4 w-4" />
+                Export {paper.name} Sheet ({sheetLayout.placements.length} copies)
+              </Button>
+            </div>
+
+            {/* Post-export native file actions */}
+            {lastExportPath && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                  <FolderCheck className="h-4 w-4 shrink-0" />
+                  <span>Saved locally</span>
+                </div>
+                <p className="text-[11px] text-zinc-300 break-all font-mono">
+                  {lastExportPath}
+                </p>
+                {isDesktop && (
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={onOpenLastExport}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open File
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={onRevealLastExport}
+                    >
+                      <FolderOpen className="h-3.5 w-3.5" />
+                      Show Folder
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,164 @@
+"use client";
+
+import React from "react";
+import {
+  Camera,
+  Download,
+  FolderOpen,
+  HelpCircle,
+  Printer,
+  Redo2,
+  ShieldCheck,
+  Sparkles,
+  Undo2,
+} from "lucide-react";
+import { type AppRuntimeInfo } from "@/lib/tauri-bridge";
+import { cn } from "@/lib/utils";
+import { useStudioStore } from "@/store/studio-store";
+import { Badge, Button } from "@/components/ui/primitives";
+
+interface TopHeaderProps {
+  runtimeInfo: AppRuntimeInfo;
+  onOpenFile: () => void;
+  onExportActive: () => void;
+}
+
+export default function TopHeader({
+  runtimeInfo,
+  onOpenFile,
+  onExportActive,
+}: TopHeaderProps) {
+  const photo = useStudioStore((s) => s.photo);
+  const viewMode = useStudioStore((s) => s.viewMode);
+  const isProcessingBg = useStudioStore((s) => s.isProcessingBg);
+  const isExporting = useStudioStore((s) => s.isExporting);
+  const maskHistory = useStudioStore((s) => s.maskHistory);
+  const maskFuture = useStudioStore((s) => s.maskFuture);
+  const statusMessage = useStudioStore((s) => s.statusMessage);
+
+  const setViewMode = useStudioStore((s) => s.setViewMode);
+  const setShowShortcutsModal = useStudioStore((s) => s.setShowShortcutsModal);
+  const runBackgroundRemoval = useStudioStore((s) => s.runBackgroundRemoval);
+  const undoMask = useStudioStore((s) => s.undoMask);
+  const redoMask = useStudioStore((s) => s.redoMask);
+
+  return (
+    <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-zinc-800/90 bg-[#0d0f14] px-3.5 select-none">
+      {/* Brand + Open */}
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
+            <Camera className="h-4 w-4" />
+          </div>
+          <div className="leading-tight hidden sm:block">
+            <div className="text-xs font-semibold text-zinc-100 tracking-tight">
+              Passport Photo Studio
+            </div>
+            <div className="text-[10px] text-zinc-500 flex items-center gap-1">
+              <ShieldCheck className="h-3 w-3 text-emerald-400" />
+              <span>
+                {runtimeInfo.isTauri
+                  ? `Desktop · ${runtimeInfo.platform}`
+                  : "Offline Studio"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="h-5 w-px bg-zinc-800" />
+
+        <Button variant="secondary" size="sm" onClick={onOpenFile}>
+          <FolderOpen className="h-3.5 w-3.5" />
+          <span>Open Photo</span>
+        </Button>
+
+        <div className="hidden md:flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Undo Brush Stroke (Ctrl+Z)"
+            disabled={maskHistory.length === 0}
+            onClick={undoMask}
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Redo Brush Stroke (Ctrl+Shift+Z)"
+            disabled={maskFuture.length === 0}
+            onClick={redoMask}
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Center View Mode Switcher */}
+      <div className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950/90 p-1">
+        <button
+          type="button"
+          onClick={() => setViewMode("editor")}
+          className={cn(
+            "rounded-lg px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+            viewMode === "editor"
+              ? "bg-zinc-800 text-white"
+              : "text-zinc-400 hover:text-zinc-200"
+          )}
+        >
+          Photo Editor
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode("sheet")}
+          className={cn(
+            "flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+            viewMode === "sheet"
+              ? "bg-zinc-800 text-white"
+              : "text-zinc-400 hover:text-zinc-200"
+          )}
+        >
+          <Printer className="h-3.5 w-3.5" />
+          <span>Print Sheet (4×6 / A4)</span>
+        </button>
+      </div>
+
+      {/* Right Quick Actions */}
+      <div className="flex items-center gap-2">
+        {statusMessage && (
+          <Badge variant="muted" className="hidden xl:inline-flex max-w-60 truncate">
+            {statusMessage}
+          </Badge>
+        )}
+
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!photo || isProcessingBg}
+          onClick={() => runBackgroundRemoval()}
+        >
+          <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+          <span className="hidden sm:inline">Remove BG</span>
+        </Button>
+
+        <Button
+          size="sm"
+          disabled={!photo || isExporting}
+          onClick={onExportActive}
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>{viewMode === "sheet" ? "Export Sheet" : "Export Photo"}</span>
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Keyboard Shortcuts (?)"
+          onClick={() => setShowShortcutsModal(true)}
+        >
+          <HelpCircle className="h-4 w-4" />
+        </Button>
+      </div>
+    </header>
+  );
+}

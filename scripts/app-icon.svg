@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090a0e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect x="48" y="48" width="928" height="928" rx="210" fill="url(#bg)" stroke="#312e81" stroke-width="18"/>
+  <!-- Outer crop brackets -->
+  <path d="M220 310 L220 220 L310 220 M714 220 L804 220 L804 310 M220 714 L220 804 L310 804 M714 804 L804 804 L804 714"
+        fill="none" stroke="url(#accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Passport Photo Frame -->
+  <rect x="292" y="252" width="440" height="520" rx="44" fill="url(#card)"/>
+  <!-- Head & Shoulders Portrait -->
+  <circle cx="512" cy="436" r="102" fill="#312e81"/>
+  <path d="M352 728 C352 618 422 562 512 562 C602 562 672 618 672 728 Z" fill="#4338ca"/>
+  <!-- Studio sparkle badge -->
+  <circle cx="748" cy="276" r="76" fill="url(#accent)" stroke="#0f172a" stroke-width="16"/>
+  <path d="M748 228 L760 264 L796 276 L760 288 L748 324 L736 288 L700 276 L736 264 Z" fill="#ffffff"/>
+</svg>

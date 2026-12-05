@@ -1,0 +1,65 @@
+"use client";
+
+import React from "react";
+import { Keyboard, X } from "lucide-react";
+import { useStudioStore } from "@/store/studio-store";
+
+const SHORTCUTS = [
+  { keys: "Ctrl / Cmd + O", action: "Open photograph from disk" },
+  { keys: "Ctrl / Cmd + B", action: "Run local AI background removal" },
+  { keys: "Ctrl / Cmd + E", action: "Export single passport photo" },
+  { keys: "Ctrl / Cmd + Shift + E", action: "Export 4×6 / A4 print sheet" },
+  { keys: "Ctrl / Cmd + Z", action: "Undo mask refinement stroke" },
+  { keys: "Ctrl / Cmd + Shift + Z", action: "Redo mask refinement stroke" },
+  { keys: "V / B / E / R / A", action: "Switch Crop / AI BG / Erase / Restore / Adjust" },
+  { keys: "G", action: "Toggle passport alignment guides" },
+  { keys: "Scroll Wheel", action: "Zoom photograph in/out" },
+  { keys: "Ctrl / Cmd + Wheel", action: "Zoom canvas viewport" },
+];
+
+export default function ShortcutsModal() {
+  const open = useStudioStore((s) => s.showShortcutsModal);
+  const setOpen = useStudioStore((s) => s.setShowShortcutsModal);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={() => setOpen(false)}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#12151c] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+            <Keyboard className="h-4 w-4 text-indigo-400" />
+            <span>Keyboard Shortcuts</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 divide-y divide-zinc-800/80">
+          {SHORTCUTS.map((s) => (
+            <div
+              key={s.keys}
+              className="flex items-center justify-between py-2 text-xs"
+            >
+              <span className="text-zinc-300">{s.action}</span>
+              <kbd className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+                {s.keys}
+              </kbd>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
