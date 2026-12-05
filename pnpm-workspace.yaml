@@ -1,7 +1,6 @@
 minimumReleaseAgeExclude:
   - konva@10.13.0
   - lucide-react@1.88.0
-onlyBuiltDependencies:
-  - sharp
-ignoredBuiltDependencies:
-  - protobufjs
+allowBuilds:
+  sharp: true
+  protobufjs: false
