@@ -1,6 +1,6 @@
 # Passport Photo Studio Offline-first cross-platform desktop application for creating Indian and international passport/ID photos, powered by **Tauri 2**, **Next.js (static export)**, **React Konva**, **ONNX Runtime Web**, and **Rust**.
 
-## Key Features
+## Key Feature
 
 - **100% Offline & Private**: Photographs never leave your machine. Zero servers, zero cloud API,  zero databases.
 - **Bundled Default AI + On-Demand Optional Models**:
