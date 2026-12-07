@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef } from "react";
-import { Printer, Layers } from "lucide-react";
+import Image from "next/image";
+import { Printer } from "lucide-react";
 import {
   buildProcessedSubjectCanvas,
   renderPrintSheetCanvas,
@@ -157,7 +158,13 @@ export default function PrintSheetCanvas({
     return (
       <div className="flex flex-1 items-center justify-center bg-[#0b0d11] p-6">
         <div className="text-center">
-          <Layers className="mx-auto h-10 w-10 text-zinc-600" />
+          <Image
+            src="/brand-mark.png"
+            alt="Snapid Logo"
+            width={48}
+            height={48}
+            className="mx-auto mb-3 h-12 w-12 rounded-xl object-cover shadow-md ring-1 ring-white/10"
+          />
           <p className="mt-2 text-sm font-medium text-zinc-300">
             Load a portrait to preview the printable sheet
           </p>
