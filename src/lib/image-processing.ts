@@ -1,11 +1,109 @@
+import { type AttirePresetId, renderAttireToCanvas } from "./attire-presets";
+import { type AttireAutoPlacement } from "./cloth-fitting";
 import { buildSinglePagePdfFromJpeg } from "./pdf-export";
 import { computePrintSheetLayout, type PrintPaperPreset } from "./templates";
 
 export interface ImageAdjustments {
+  // Lighting & Tone
   brightness: number; // -50..50
+  exposure?: number; // -50..50
   contrast: number; // -50..50
+  highlights?: number; // -50..50
+  shadows?: number; // -50..50
+  // Color & White Balance
   saturation: number; // -50..50
+  vibrance?: number; // -50..50
   warmth: number; // -50..50
+  tint?: number; // -50..50
+  // Portrait Retouch & Detail
+  skinSmoothness?: number; // 0..100
+  sharpness?: number; // 0..100
+  clarity?: number; // -40..40
+  denoise?: number; // 0..100
+}
+
+export const DEFAULT_ADJUSTMENTS: Required<ImageAdjustments> = {
+  brightness: 0,
+  exposure: 0,
+  contrast: 0,
+  highlights: 0,
+  shadows: 0,
+  saturation: 0,
+  vibrance: 0,
+  warmth: 0,
+  tint: 0,
+  skinSmoothness: 0,
+  sharpness: 0,
+  clarity: 0,
+  denoise: 0,
+};
+
+export interface AdjustmentPreset {
+  id: string;
+  label: string;
+  values: Partial<ImageAdjustments>;
+}
+
+export const ADJUSTMENT_PRESETS: AdjustmentPreset[] = [
+  {
+    id: "natural-studio",
+    label: "Natural Studio",
+    values: {
+      exposure: 4,
+      highlights: -10,
+      shadows: 14,
+      vibrance: 8,
+      skinSmoothness: 28,
+      sharpness: 22,
+    },
+  },
+  {
+    id: "passport-crisp",
+    label: "Passport Crisp",
+    values: {
+      contrast: 8,
+      highlights: -8,
+      shadows: 12,
+      clarity: 10,
+      sharpness: 38,
+      skinSmoothness: 14,
+    },
+  },
+  {
+    id: "soft-portrait",
+    label: "Soft Portrait",
+    values: {
+      brightness: 6,
+      contrast: -4,
+      shadows: 10,
+      warmth: 6,
+      skinSmoothness: 48,
+      sharpness: 16,
+      denoise: 18,
+    },
+  },
+];
+
+export interface AttirePlacementSettings {
+  enabled: boolean;
+  presetId: AttirePresetId;
+  offsetX: number; // -0.35..0.35
+  offsetY: number; // -0.35..0.35
+  scale: number; // 0.6..1.6
+  widthScale: number; // 0.75..1.35
+  rotation: number; // -20..20 deg
+  suitColor: string;
+  shirtColor: string;
+  tieColor: string;
+  hideOriginalClothes: boolean;
+}
+
+export interface AttireSegmentationData {
+  clothesMask: Uint8ClampedArray;
+  headProtectMask: Uint8ClampedArray;
+  width: number;
+  height: number;
+  autoPlacement: AttireAutoPlacement;
 }
 
 export interface PhotoTransform {
@@ -103,14 +201,33 @@ function decodeImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Failed to decode image file. Use PNG, JPEG, WebP, or BMP."));
+    img.onerror = () =>
+      reject(new Error("Failed to decode image file. Use PNG, JPEG, WebP, or BMP."));
     img.src = src;
   });
 }
 
+function resolveAdjustments(adj: ImageAdjustments): Required<ImageAdjustments> {
+  return {
+    brightness: adj.brightness ?? 0,
+    exposure: adj.exposure ?? 0,
+    contrast: adj.contrast ?? 0,
+    highlights: adj.highlights ?? 0,
+    shadows: adj.shadows ?? 0,
+    saturation: adj.saturation ?? 0,
+    vibrance: adj.vibrance ?? 0,
+    warmth: adj.warmth ?? 0,
+    tint: adj.tint ?? 0,
+    skinSmoothness: adj.skinSmoothness ?? 0,
+    sharpness: adj.sharpness ?? 0,
+    clarity: adj.clarity ?? 0,
+    denoise: adj.denoise ?? 0,
+  };
+}
+
 /**
  * Generates a composite foreground canvas with optional AI alpha mask,
- * feather/threshold refinement, and color adjustments applied.
+ * skin smoothing, sharpness, tonal/color adjustments, and fitted attire.
  */
 export function buildProcessedSubjectCanvas(params: {
   sourceCanvas: HTMLCanvasElement;
@@ -118,8 +235,18 @@ export function buildProcessedSubjectCanvas(params: {
   maskThreshold: number; // 0..100 (default 50 = neutral)
   maskFeather: number; // 0..12 px
   adjustments: ImageAdjustments;
+  attire?: AttirePlacementSettings | null;
+  attireSegmentation?: AttireSegmentationData | null;
 }): HTMLCanvasElement {
-  const { sourceCanvas, alphaMask, maskThreshold, maskFeather, adjustments } = params;
+  const {
+    sourceCanvas,
+    alphaMask,
+    maskThreshold,
+    maskFeather,
+    attire,
+    attireSegmentation,
+  } = params;
+  const adj = resolveAdjustments(params.adjustments);
   const w = sourceCanvas.width;
   const h = sourceCanvas.height;
 
@@ -129,39 +256,148 @@ export function buildProcessedSubjectCanvas(params: {
   const outCtx = out.getContext("2d", { willReadFrequently: true });
   if (!outCtx) return out;
 
-  // Apply standard brightness / contrast / saturation via canvas filter when supported
-  const b = 100 + adjustments.brightness;
-  const c = 100 + adjustments.contrast;
-  const s = 100 + adjustments.saturation;
+  // Baseline brightness / contrast / saturation via GPU-backed canvas filter
+  const b = 100 + adj.brightness;
+  const c = 100 + adj.contrast;
+  const s = 100 + adj.saturation;
   outCtx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
   outCtx.drawImage(sourceCanvas, 0, 0);
   outCtx.filter = "none";
 
-  const needsPixelPass = Boolean(alphaMask) || adjustments.warmth !== 0;
-  if (!needsPixelPass) {
-    return out;
-  }
+  const hasToneOrColor =
+    adj.exposure !== 0 ||
+    adj.highlights !== 0 ||
+    adj.shadows !== 0 ||
+    adj.vibrance !== 0 ||
+    adj.warmth !== 0 ||
+    adj.tint !== 0;
 
-  let featheredMask = alphaMask;
-  if (alphaMask && maskFeather > 0) {
-    featheredMask = boxBlurAlpha(alphaMask, w, h, Math.round(maskFeather));
+  const hasSpatialRetouch =
+    adj.denoise > 0 ||
+    adj.skinSmoothness > 0 ||
+    adj.clarity !== 0 ||
+    adj.sharpness > 0;
+
+  const attireActive = Boolean(attire?.enabled);
+
+  if (!alphaMask && !hasToneOrColor && !hasSpatialRetouch && !attireActive) {
+    return out;
   }
 
   const imgData = outCtx.getImageData(0, 0, w, h);
   const data = imgData.data;
-  const warmthShift = adjustments.warmth * 0.6;
-  // Threshold shift: 50 is neutral (0 offset). Lower keeps more edge, higher tightens cutout.
-  const thresholdBias = (maskThreshold - 50) * 1.8;
 
-  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    if (warmthShift !== 0) {
-      data[i] = clampByte(data[i] + warmthShift);
-      data[i + 2] = clampByte(data[i + 2] - warmthShift);
+  // 1. Exposure, Highlights, Shadows, Vibrance, Warmth, Tint
+  if (hasToneOrColor) {
+    const expGain = adj.exposure !== 0 ? Math.pow(2, adj.exposure / 55) : 1;
+    const shadowStrength = adj.shadows * 0.75;
+    const highlightStrength = adj.highlights * 0.7;
+    const vibranceAmount = adj.vibrance / 100;
+    const warmthShift = adj.warmth * 0.65;
+    const tintShift = adj.tint * 0.45;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i];
+      let g = data[i + 1];
+      let bVal = data[i + 2];
+
+      if (expGain !== 1) {
+        r *= expGain;
+        g *= expGain;
+        bVal *= expGain;
+      }
+
+      if (shadowStrength !== 0 || highlightStrength !== 0) {
+        const lum = (0.299 * r + 0.587 * g + 0.114 * bVal) / 255;
+        const clampedLum = lum < 0 ? 0 : lum > 1 ? 1 : lum;
+        if (shadowStrength !== 0) {
+          const wShadow = (1 - clampedLum) * (1 - clampedLum);
+          const delta = shadowStrength * wShadow;
+          r += delta;
+          g += delta;
+          bVal += delta;
+        }
+        if (highlightStrength !== 0) {
+          const wHighlight = clampedLum * clampedLum;
+          const delta = highlightStrength * wHighlight;
+          r += delta;
+          g += delta;
+          bVal += delta;
+        }
+      }
+
+      if (vibranceAmount !== 0) {
+        const maxC = Math.max(r, g, bVal);
+        const minC = Math.min(r, g, bVal);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const avg = (r + g + bVal) / 3;
+        const boost = vibranceAmount * (1 - sat) * 1.15;
+        r += (r - avg) * boost;
+        g += (g - avg) * boost;
+        bVal += (bVal - avg) * boost;
+      }
+
+      if (warmthShift !== 0 || tintShift !== 0) {
+        r += warmthShift + tintShift * 0.55;
+        g -= tintShift;
+        bVal += -warmthShift + tintShift * 0.55;
+      }
+
+      data[i] = clampByte(r);
+      data[i + 1] = clampByte(g);
+      data[i + 2] = clampByte(bVal);
     }
-    if (featheredMask) {
+  }
+
+  // 2. Noise reduction (edge-preserving surface smooth)
+  if (adj.denoise > 0) {
+    applyEdgePreservingSmooth(data, w, h, {
+      radius: 2,
+      rangeThreshold: 20 + adj.denoise * 0.25,
+      strength: (adj.denoise / 100) * 0.72,
+      skinOnly: false,
+    });
+  }
+
+  // 3. Skin smoothness (skin-tone aware bilateral-like surface smooth)
+  if (adj.skinSmoothness > 0) {
+    const radius = Math.max(2, Math.round(2 + (adj.skinSmoothness / 100) * 5));
+    applyEdgePreservingSmooth(data, w, h, {
+      radius,
+      rangeThreshold: 26 + adj.skinSmoothness * 0.2,
+      strength: (adj.skinSmoothness / 100) * 0.82,
+      skinOnly: true,
+    });
+  }
+
+  // 4. Clarity (wide local midtone contrast)
+  if (adj.clarity !== 0) {
+    applyUnsharpPass(data, w, h, {
+      radius: 6,
+      amount: (adj.clarity / 40) * 0.45,
+      threshold: 2,
+    });
+  }
+
+  // 5. Sharpness (crisp fine-detail unsharp mask)
+  if (adj.sharpness > 0) {
+    applyUnsharpPass(data, w, h, {
+      radius: 1,
+      amount: (adj.sharpness / 100) * 1.35,
+      threshold: 2.5,
+    });
+  }
+
+  // 6. Cutout Alpha Mask
+  if (alphaMask) {
+    let featheredMask = alphaMask;
+    if (maskFeather > 0) {
+      featheredMask = boxBlurChannel(alphaMask, w, h, Math.round(maskFeather));
+    }
+    const thresholdBias = (maskThreshold - 50) * 1.8;
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
       let a = featheredMask[p];
       if (thresholdBias !== 0) {
-        // Contrast curve around 128 shifted by bias
         a = clampByte((a - 128 - thresholdBias) * 1.45 + 128);
       }
       data[i + 3] = Math.round((data[i + 3] * a) / 255);
@@ -169,10 +405,271 @@ export function buildProcessedSubjectCanvas(params: {
   }
 
   outCtx.putImageData(imgData, 0, 0);
+
+  // 7. Virtual Attire (Wear Formal Cloth) compositing
+  if (attireActive && attire) {
+    compositeAttireLayer({
+      outCtx,
+      subjectData: new Uint8ClampedArray(data),
+      width: w,
+      height: h,
+      attire,
+      attireSegmentation: attireSegmentation ?? null,
+      hasBgCutout: Boolean(alphaMask),
+    });
+  }
+
   return out;
 }
 
-function boxBlurAlpha(
+function compositeAttireLayer(params: {
+  outCtx: CanvasRenderingContext2D;
+  subjectData: Uint8ClampedArray;
+  width: number;
+  height: number;
+  attire: AttirePlacementSettings;
+  attireSegmentation: AttireSegmentationData | null;
+  hasBgCutout: boolean;
+}): void {
+  const { outCtx, subjectData, width, height, attire, attireSegmentation, hasBgCutout } =
+    params;
+
+  const hasValidSeg =
+    attireSegmentation !== null &&
+    attireSegmentation.width === width &&
+    attireSegmentation.height === height;
+
+  // Optionally erase old detected upper clothing outside protected face/hair region
+  if (hasValidSeg && attireSegmentation && attire.hideOriginalClothes) {
+    const cleaned = outCtx.getImageData(0, 0, width, height);
+    const cd = cleaned.data;
+    const { clothesMask, headProtectMask } = attireSegmentation;
+
+    for (let i = 0, p = 0; i < cd.length; i += 4, p++) {
+      const clothAmt = clothesMask[p] / 255;
+      const headAmt = headProtectMask[p] / 255;
+      const eraseAmt = Math.max(0, clothAmt - headAmt);
+      if (eraseAmt > 0.05 && hasBgCutout) {
+        cd[i + 3] = Math.round(cd[i + 3] * Math.max(0, 1 - eraseAmt * 1.15));
+      }
+    }
+    outCtx.putImageData(cleaned, 0, 0);
+  }
+
+  const basePlacement = hasValidSeg && attireSegmentation
+    ? attireSegmentation.autoPlacement
+    : {
+        centerX: 0.5,
+        collarY: 0.58,
+        garmentWidth: 0.68,
+        garmentHeight: 0.56,
+      };
+
+  const garmentW = Math.max(
+    48,
+    Math.round(width * basePlacement.garmentWidth * attire.scale * attire.widthScale)
+  );
+  const garmentH = Math.max(
+    48,
+    Math.round(height * basePlacement.garmentHeight * attire.scale)
+  );
+
+  const outfitCanvas = renderAttireToCanvas({
+    presetId: attire.presetId,
+    width: garmentW,
+    height: garmentH,
+    suitColor: attire.suitColor,
+    shirtColor: attire.shirtColor,
+    tieColor: attire.tieColor,
+  });
+
+  const anchorX = (basePlacement.centerX + attire.offsetX) * width;
+  const anchorY = (basePlacement.collarY + attire.offsetY) * height;
+
+  outCtx.save();
+  outCtx.imageSmoothingEnabled = true;
+  outCtx.imageSmoothingQuality = "high";
+  outCtx.translate(anchorX, anchorY);
+  outCtx.rotate((attire.rotation * Math.PI) / 180);
+  // Collar anchor in renderAttireToCanvas is at (0.5 * w, 0.14 * h)
+  outCtx.drawImage(outfitCanvas, -garmentW * 0.5, -garmentH * 0.14);
+  outCtx.restore();
+
+  outfitCanvas.width = 0;
+  outfitCanvas.height = 0;
+
+  // Restore face, hair, and chin pixels smoothly ON TOP of the collar/shirt
+  if (hasValidSeg && attireSegmentation) {
+    const featheredHead = boxBlurChannel(attireSegmentation.headProtectMask, width, height, 2);
+    const merged = outCtx.getImageData(0, 0, width, height);
+    const md = merged.data;
+
+    for (let i = 0, p = 0; i < md.length; i += 4, p++) {
+      const headAlpha = featheredHead[p] / 255;
+      if (headAlpha > 0.02) {
+        const srcAlpha = subjectData[i + 3] / 255;
+        const blend = headAlpha * srcAlpha;
+        if (blend > 0) {
+          md[i] = Math.round(md[i] * (1 - blend) + subjectData[i] * blend);
+          md[i + 1] = Math.round(md[i + 1] * (1 - blend) + subjectData[i + 1] * blend);
+          md[i + 2] = Math.round(md[i + 2] * (1 - blend) + subjectData[i + 2] * blend);
+          md[i + 3] = Math.max(md[i + 3], subjectData[i + 3]);
+        }
+      }
+    }
+    outCtx.putImageData(merged, 0, 0);
+  }
+}
+
+function boxBlurRgb(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  radius: number
+): Uint8ClampedArray {
+  const r = Math.min(12, Math.max(1, radius));
+  const len = w * h * 3;
+  const tmp = new Uint8ClampedArray(len);
+  const dst = new Uint8ClampedArray(len);
+  const windowSize = r * 2 + 1;
+
+  // Horizontal pass
+  for (let y = 0; y < h; y++) {
+    const rowPix = y * w;
+    let sumR = 0;
+    let sumG = 0;
+    let sumB = 0;
+    for (let k = -r; k <= r; k++) {
+      const x = Math.min(w - 1, Math.max(0, k));
+      const idx = (rowPix + x) * 4;
+      sumR += data[idx];
+      sumG += data[idx + 1];
+      sumB += data[idx + 2];
+    }
+    for (let x = 0; x < w; x++) {
+      const tIdx = (rowPix + x) * 3;
+      tmp[tIdx] = Math.round(sumR / windowSize);
+      tmp[tIdx + 1] = Math.round(sumG / windowSize);
+      tmp[tIdx + 2] = Math.round(sumB / windowSize);
+
+      const addIdx = (rowPix + Math.min(w - 1, x + r + 1)) * 4;
+      const subIdx = (rowPix + Math.max(0, x - r)) * 4;
+      sumR += data[addIdx] - data[subIdx];
+      sumG += data[addIdx + 1] - data[subIdx + 1];
+      sumB += data[addIdx + 2] - data[subIdx + 2];
+    }
+  }
+
+  // Vertical pass
+  for (let x = 0; x < w; x++) {
+    let sumR = 0;
+    let sumG = 0;
+    let sumB = 0;
+    for (let k = -r; k <= r; k++) {
+      const y = Math.min(h - 1, Math.max(0, k));
+      const idx = (y * w + x) * 3;
+      sumR += tmp[idx];
+      sumG += tmp[idx + 1];
+      sumB += tmp[idx + 2];
+    }
+    for (let y = 0; y < h; y++) {
+      const dIdx = (y * w + x) * 3;
+      dst[dIdx] = Math.round(sumR / windowSize);
+      dst[dIdx + 1] = Math.round(sumG / windowSize);
+      dst[dIdx + 2] = Math.round(sumB / windowSize);
+
+      const addIdx = (Math.min(h - 1, y + r + 1) * w + x) * 3;
+      const subIdx = (Math.max(0, y - r) * w + x) * 3;
+      sumR += tmp[addIdx] - tmp[subIdx];
+      sumG += tmp[addIdx + 1] - tmp[subIdx + 1];
+      sumB += tmp[addIdx + 2] - tmp[subIdx + 2];
+    }
+  }
+
+  return dst;
+}
+
+function skinLikelihood(r: number, g: number, b: number): number {
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  const dCb = Math.abs(cb - 103) / 28;
+  const dCr = Math.abs(cr - 152) / 24;
+  const dist = Math.sqrt(dCb * dCb + dCr * dCr);
+  if (dist >= 1.25) return 0;
+  const weight = 1 - dist / 1.25;
+  // Slightly reduce weight on very dark hair/shadows
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (luma < 32) return weight * (luma / 32);
+  return weight;
+}
+
+function applyEdgePreservingSmooth(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  opts: {
+    radius: number;
+    rangeThreshold: number;
+    strength: number;
+    skinOnly: boolean;
+  }
+): void {
+  if (opts.strength <= 0) return;
+  const blurred = boxBlurRgb(data, w, h, opts.radius);
+  const invThresh = 1 / Math.max(1, opts.rangeThreshold);
+
+  for (let i = 0, bIdx = 0; i < data.length; i += 4, bIdx += 3) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+
+    const sr = blurred[bIdx];
+    const sg = blurred[bIdx + 1];
+    const sb = blurred[bIdx + 2];
+
+    const diff = (Math.abs(r - sr) + Math.abs(g - sg) + Math.abs(b - sb)) / 3;
+    const edgeWeight = Math.max(0, 1 - diff * invThresh);
+    if (edgeWeight <= 0) continue;
+
+    const domainWeight = opts.skinOnly ? skinLikelihood(r, g, b) : 1;
+    if (domainWeight <= 0) continue;
+
+    const mix = opts.strength * edgeWeight * domainWeight;
+    data[i] = Math.round(r + (sr - r) * mix);
+    data[i + 1] = Math.round(g + (sg - g) * mix);
+    data[i + 2] = Math.round(b + (sb - b) * mix);
+  }
+}
+
+function applyUnsharpPass(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  opts: { radius: number; amount: number; threshold: number }
+): void {
+  if (opts.amount === 0) return;
+  const blurred = boxBlurRgb(data, w, h, opts.radius);
+
+  for (let i = 0, bIdx = 0; i < data.length; i += 4, bIdx += 3) {
+    const dr = data[i] - blurred[bIdx];
+    const dg = data[i + 1] - blurred[bIdx + 1];
+    const db = data[i + 2] - blurred[bIdx + 2];
+
+    if (
+      Math.abs(dr) < opts.threshold &&
+      Math.abs(dg) < opts.threshold &&
+      Math.abs(db) < opts.threshold
+    ) {
+      continue;
+    }
+
+    data[i] = clampByte(data[i] + dr * opts.amount);
+    data[i + 1] = clampByte(data[i + 1] + dg * opts.amount);
+    data[i + 2] = clampByte(data[i + 2] + db * opts.amount);
+  }
+}
+
+function boxBlurChannel(
   mask: Uint8ClampedArray,
   w: number,
   h: number,
@@ -232,7 +729,8 @@ export function renderSinglePassportCanvas(params: {
   backgroundColor: string;
   transform: PhotoTransform;
 }): HTMLCanvasElement {
-  const { subjectCanvas, targetWidthPx, targetHeightPx, backgroundColor, transform } = params;
+  const { subjectCanvas, targetWidthPx, targetHeightPx, backgroundColor, transform } =
+    params;
   const out = document.createElement("canvas");
   out.width = targetWidthPx;
   out.height = targetHeightPx;
