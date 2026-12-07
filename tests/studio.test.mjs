@@ -82,3 +82,34 @@ test("4x6 and A4 print sheet geometry math fits expected India 35x45mm copies", 
   assert.equal(a4Cols, 5);
   assert.equal(a4Rows, 6);
 });
+
+test("Hugging Face attire models are optional (not bundled in public/models)", () => {
+  const modelsSrc = fs.readFileSync(path.join(root, "src", "lib", "models.ts"), "utf8");
+  assert.match(modelsSrc, /segformer-b0-clothes/);
+  assert.match(modelsSrc, /https:\/\/huggingface\.co\/Xenova\/segformer_b0_clothes/);
+  assert.equal(
+    fs.existsSync(path.join(root, "public", "models", "segformer-b0-clothes-quantized.onnx")),
+    false,
+    "Optional attire model must not be bundled locally by default"
+  );
+});
+
+test("retouch adjustments include skinSmoothness, sharpness, and tonal controls", () => {
+  const procSrc = fs.readFileSync(
+    path.join(root, "src", "lib", "image-processing.ts"),
+    "utf8"
+  );
+  for (const field of [
+    "skinSmoothness",
+    "sharpness",
+    "clarity",
+    "denoise",
+    "exposure",
+    "highlights",
+    "shadows",
+    "vibrance",
+    "tint",
+  ]) {
+    assert.match(procSrc, new RegExp(`\\b${field}\\b`), `Missing adjustment field: ${field}`);
+  }
+});
