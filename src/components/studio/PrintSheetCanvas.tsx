@@ -27,6 +27,8 @@ export default function PrintSheetCanvas({
   const maskThreshold = useStudioStore((s) => s.maskThreshold);
   const maskFeather = useStudioStore((s) => s.maskFeather);
   const adjustments = useStudioStore((s) => s.adjustments);
+  const attireSettings = useStudioStore((s) => s.attireSettings);
+  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
   const transform = useStudioStore((s) => s.transform);
   const backgroundColor = useStudioStore((s) => s.backgroundColor);
 
@@ -91,6 +93,8 @@ export default function PrintSheetCanvas({
       maskThreshold,
       maskFeather,
       adjustments,
+      attire: attireSettings,
+      attireSegmentation,
     });
 
     const single = renderSinglePassportCanvas({
@@ -136,6 +140,8 @@ export default function PrintSheetCanvas({
     maskThreshold,
     maskFeather,
     adjustments,
+    attireSettings,
+    attireSegmentation,
     transform,
     backgroundColor,
     templateSpec,
