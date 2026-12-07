@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import {
-  Camera,
   Download,
   FolderOpen,
   HelpCircle,
@@ -46,13 +46,18 @@ export default function TopHeader({
     <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-zinc-800/90 bg-[#0d0f14] px-3.5 select-none">
       {/* Brand + Open */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm">
-            <Camera className="h-4 w-4" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/brand-mark.png"
+            alt="Snapid Logo"
+            width={34}
+            height={34}
+            priority
+            className="h-8 w-8 rounded-lg object-cover shadow-sm ring-1 ring-white/10"
+          />
           <div className="leading-tight hidden sm:block">
             <div className="text-xs font-semibold text-zinc-100 tracking-tight">
-              Passport Photo Studio
+              Snapid · Passport Studio
             </div>
             <div className="text-[10px] text-zinc-500 flex items-center gap-1">
               <ShieldCheck className="h-3 w-3 text-emerald-400" />
