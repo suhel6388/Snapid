@@ -110,6 +110,8 @@ export default function StudioShell() {
         maskThreshold: state.maskThreshold,
         maskFeather: state.maskFeather,
         adjustments: state.adjustments,
+        attire: state.attireSettings,
+        attireSegmentation: state.attireSegmentation,
       });
 
       single = renderSinglePassportCanvas({
@@ -183,6 +185,8 @@ export default function StudioShell() {
         maskThreshold: state.maskThreshold,
         maskFeather: state.maskFeather,
         adjustments: state.adjustments,
+        attire: state.attireSettings,
+        attireSegmentation: state.attireSegmentation,
       });
 
       single = renderSinglePassportCanvas({
@@ -349,6 +353,9 @@ export default function StudioShell() {
       } else if (key === "r") {
         useStudioStore.getState().setActiveTool("brush-restore");
         useStudioStore.getState().setInspectorTab("background");
+      } else if (key === "c") {
+        useStudioStore.getState().setActiveTool("attire");
+        useStudioStore.getState().setInspectorTab("attire");
       } else if (key === "a") {
         useStudioStore.getState().setActiveTool("adjust");
         useStudioStore.getState().setInspectorTab("adjust");
