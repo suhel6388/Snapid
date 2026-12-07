@@ -128,3 +128,17 @@ test("Snapid brand assets exist in public, app icon, and static export out/", ()
     assert.ok(stat.size > 1024 && stat.size < 512_000, `Unexpected size for ${rel.join("/")}: ${stat.size}`);
   }
 });
+
+test("uploaded cloth extraction and try-on helpers are wired", () => {
+  const clothSrc = fs.readFileSync(
+    path.join(root, "src", "lib", "cloth-fitting.ts"),
+    "utf8"
+  );
+  const storeSrc = fs.readFileSync(
+    path.join(root, "src", "store", "studio-store.ts"),
+    "utf8"
+  );
+  assert.match(clothSrc, /extractGarmentFromImageOffline/);
+  assert.match(storeSrc, /runUploadedClothTryOn/);
+  assert.match(storeSrc, /customClothPhoto/);
+});
