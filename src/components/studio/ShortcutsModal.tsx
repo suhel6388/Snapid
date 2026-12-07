@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Keyboard, X } from "lucide-react";
+import Image from "next/image";
+import { X } from "lucide-react";
 import { useStudioStore } from "@/store/studio-store";
 
 const SHORTCUTS = [
@@ -34,8 +35,14 @@ export default function ShortcutsModal() {
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-            <Keyboard className="h-4 w-4 text-indigo-400" />
-            <span>Keyboard Shortcuts</span>
+            <Image
+              src="/brand-mark.png"
+              alt="Snapid"
+              width={20}
+              height={20}
+              className="h-5 w-5 rounded object-cover"
+            />
+            <span>Snapid Shortcuts</span>
           </div>
           <button
             type="button"
