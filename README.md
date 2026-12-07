@@ -1,4 +1,10 @@
-# Passport Photo Studio Offline-first cross-platform desktop application for creating Indian and international passport/ID photos, powered by **Tauri 2**, **Next.js (static export)**, **React Konva**, **ONNX Runtime Web**, and **Rust**.
+<p align="center">
+  <img src="public/brand-banner.png" alt="Snapid — Passport Photo Studio" width="380" />
+</p>
+
+# Snapid · Passport Photo Studio
+
+Offline-first cross-platform desktop application for creating Indian and international passport/ID photos, powered by **Tauri 2**, **Next.js (static export)**, **React Konva**, **ONNX Runtime Web**, and **Rust**.
 
 ## Download Desktop Installers (v1.0.0)
 
