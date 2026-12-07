@@ -56,6 +56,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
   const bgProgress = useStudioStore((s) => s.bgProgress);
   const attireSettings = useStudioStore((s) => s.attireSettings);
   const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
+  const extractedGarment = useStudioStore((s) => s.extractedGarment);
   const isProcessingAttire = useStudioStore((s) => s.isProcessingAttire);
   const attireProgress = useStudioStore((s) => s.attireProgress);
 
@@ -113,6 +114,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
       adjustments: deferredAdjustments,
       attire: deferredAttire,
       attireSegmentation,
+      customGarment: extractedGarment,
     });
   }, [
     photo,
@@ -123,6 +125,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
     deferredAdjustments,
     deferredAttire,
     attireSegmentation,
+    extractedGarment,
   ]);
 
   // Clean up transient processed subject canvas when replaced/unmounted
