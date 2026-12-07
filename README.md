@@ -1,5 +1,33 @@
 # Passport Photo Studio Offline-first cross-platform desktop application for creating Indian and international passport/ID photos, powered by **Tauri 2**, **Next.js (static export)**, **React Konva**, **ONNX Runtime Web**, and **Rust**.
 
+## Download Desktop Installers (v1.0.0)
+
+Download prebuilt installers from **[GitHub Releases](https://github.com/suhel6388/Snapid/releases/latest)** (or the latest commit artifacts from **[GitHub Actions](https://github.com/suhel6388/Snapid/actions)**):
+
+| Platform | Installer File | Size | SHA-256 | Download |
+| :--- | :--- | ---: | :--- | :--- |
+| **Linux (AppImage)** | `Passport Photo Studio_1.0.0_amd64.AppImage` | 131.33 MB | `14c5add0d07c23c3f7be17149bfb06e861e8414745d1835d1cec1c84e1e1d6d1` | [Releases](https://github.com/suhel6388/Snapid/releases/latest) · [CI Artifacts](https://github.com/suhel6388/Snapid/actions) |
+| **Linux (Debian/Ubuntu)** | `Passport Photo Studio_1.0.0_amd64.deb` | 57.10 MB | `edbe813796b731f66d53712c1356487c4c8eafae56ae2b95f84ae77dda0e7a2e` | [Releases](https://github.com/suhel6388/Snapid/releases/latest) · [CI Artifacts](https://github.com/suhel6388/Snapid/actions) |
+| **macOS (Universal Apple Silicon + Intel)** | `Passport Photo Studio_1.0.0_universal.dmg` | 110.56 MB | `213831e8efd0b3186b92f682d673960080be05516ed7fbd23e458fcf3633651c` | [Releases](https://github.com/suhel6388/Snapid/releases/latest) · [CI Artifacts](https://github.com/suhel6388/Snapid/actions) |
+| **Windows (NSIS Installer)** | `Passport Photo Studio_1.0.0_x64-setup.exe` | 54.04 MB | `1340c4f55e84230d531b8ffaf93bb9e600d27a46c5a924ef2d2bad44a0d941db` | [Releases](https://github.com/suhel6388/Snapid/releases/latest) · [CI Artifacts](https://github.com/suhel6388/Snapid/actions) |
+| **Windows (MSI Installer)** | `Passport Photo Studio_1.0.0_x64_en-US.msi` | 55.14 MB | `cac30848b89b23fbfc087d65cd3cd1bdf7198d5b3589c8118b53ed59484adf30` | [Releases](https://github.com/suhel6388/Snapid/releases/latest) · [CI Artifacts](https://github.com/suhel6388/Snapid/actions) |
+
+### Quick Install & Checksum Verification
+- **Linux AppImage:**
+  ```bash
+  sha256sum "Passport Photo Studio_1.0.0_amd64.AppImage"
+  chmod +x "Passport Photo Studio_1.0.0_amd64.AppImage"
+  ./"Passport Photo Studio_1.0.0_amd64.AppImage"
+  ```
+- **Linux `.deb`:**
+  ```bash
+  sudo apt install ./"Passport Photo Studio_1.0.0_amd64.deb"
+  ```
+- **macOS `.dmg`:** Open the `.dmg` and drag **Passport Photo Studio** to **Applications** (supports both Apple Silicon and Intel Macs).
+- **Windows `.exe` / `.msi`:** Run either installer (`x64-setup.exe` for per-user setup or `x64_en-US.msi` for standard Windows Installer).
+
+> **Note:** Every push automatically builds and uploads these packages under **GitHub Actions → Artifacts**, and pushing a `v*` tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) publishes them directly to **GitHub Releases** alongside `SHA256SUMS.txt`.
+
 ## Key Feature
 
 - **100% Offline & Private**: Photographs never leave your machine. Zero servers, zero cloud API,  zero databases.
