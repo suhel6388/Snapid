@@ -30,6 +30,7 @@ export default function PrintSheetCanvas({
   const adjustments = useStudioStore((s) => s.adjustments);
   const attireSettings = useStudioStore((s) => s.attireSettings);
   const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
+  const extractedGarment = useStudioStore((s) => s.extractedGarment);
   const transform = useStudioStore((s) => s.transform);
   const backgroundColor = useStudioStore((s) => s.backgroundColor);
 
@@ -96,6 +97,7 @@ export default function PrintSheetCanvas({
       adjustments,
       attire: attireSettings,
       attireSegmentation,
+      customGarment: extractedGarment,
     });
 
     const single = renderSinglePassportCanvas({
@@ -143,6 +145,7 @@ export default function PrintSheetCanvas({
     adjustments,
     attireSettings,
     attireSegmentation,
+    extractedGarment,
     transform,
     backgroundColor,
     templateSpec,
