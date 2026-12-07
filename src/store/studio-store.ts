@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { type AttirePresetId, getAttirePreset } from "@/lib/attire-presets";
 import {
   type BgRemovalProgress,
   type ModelAvailability,
@@ -7,18 +8,34 @@ import {
   verifyAllBundledModels,
 } from "@/lib/bg-removal";
 import {
+  type AttireModelAvailability,
+  type AttireSegmentationProgress,
+  releaseCachedAttireModel,
+  runClothSegmentationOffline,
+  verifyAllAttireModels,
+} from "@/lib/cloth-fitting";
+import {
   downloadOptionalModelToLocal,
   type ModelDownloadProgressEvent,
   removeOptionalModelFromLocal,
 } from "@/lib/model-storage";
 import {
+  type AttirePlacementSettings,
+  type AttireSegmentationData,
+  DEFAULT_ADJUSTMENTS,
   type ExportFormat,
   type ImageAdjustments,
   type LoadedPhoto,
   type PhotoTransform,
   disposeLoadedPhoto,
 } from "@/lib/image-processing";
-import { type BgModelId, DEFAULT_MODEL_ID, type ExecutionBackend } from "@/lib/models";
+import {
+  type AttireModelId,
+  type BgModelId,
+  DEFAULT_ATTIRE_MODEL_ID,
+  DEFAULT_MODEL_ID,
+  type ExecutionBackend,
+} from "@/lib/models";
 import {
   PASSPORT_TEMPLATES,
   type PassportTemplate,
@@ -34,11 +51,12 @@ export type StudioTool =
   | "ai-bg"
   | "brush-erase"
   | "brush-restore"
+  | "attire"
   | "adjust"
   | "guides";
 
 export type ViewMode = "editor" | "sheet";
-export type InspectorTab = "template" | "background" | "adjust" | "export";
+export type InspectorTab = "template" | "background" | "attire" | "adjust" | "export";
 
 interface StudioState {
   // Image & AI mask state
@@ -61,6 +79,20 @@ interface StudioState {
   maskThreshold: number;
   maskFeather: number;
 
+  // Virtual Attire (Hugging Face optional cloth-parsing model + outfit fitting)
+  attireModelId: AttireModelId;
+  attireModelAvailability: Record<AttireModelId, AttireModelAvailability> | null;
+  downloadingAttireModelId: AttireModelId | null;
+  attireDownloadProgress: ModelDownloadProgressEvent | null;
+  attireDownloadError: string | null;
+  isProcessingAttire: boolean;
+  attireProgress: AttireSegmentationProgress | null;
+  attireError: string | null;
+  attireLastBackend: "webgpu" | "wasm" | null;
+  attireLastMs: number | null;
+  attireSegmentation: AttireSegmentationData | null;
+  attireSettings: AttirePlacementSettings;
+
   // Tool & UI state
   activeTool: StudioTool;
   brushSize: number;
@@ -80,7 +112,7 @@ interface StudioState {
 
   // Non-destructive transform & adjustments
   transform: PhotoTransform;
-  adjustments: ImageAdjustments;
+  adjustments: Required<ImageAdjustments>;
 
   // Print sheet
   paperId: string;
@@ -121,6 +153,7 @@ interface StudioState {
   updateTransform: (patch: Partial<PhotoTransform>) => void;
   resetTransform: () => void;
   updateAdjustments: (patch: Partial<ImageAdjustments>) => void;
+  applyAdjustmentPreset: (values: Partial<ImageAdjustments>) => void;
   resetAdjustments: () => void;
 
   setModelId: (id: BgModelId) => void;
@@ -136,6 +169,16 @@ interface StudioState {
   commitMaskArray: (nextMask: Uint8ClampedArray) => void;
   undoMask: () => void;
   redoMask: () => void;
+
+  // Attire actions
+  setAttireModelId: (id: AttireModelId) => void;
+  checkAttireModels: () => Promise<void>;
+  downloadAttireModel: (modelId: AttireModelId) => Promise<void>;
+  deleteDownloadedAttireModel: (modelId: AttireModelId) => Promise<void>;
+  runAttireAutoFit: (overrideModelId?: AttireModelId) => Promise<void>;
+  selectAttirePreset: (presetId: AttirePresetId) => void;
+  updateAttireSettings: (patch: Partial<AttirePlacementSettings>) => void;
+  resetAttirePlacement: () => void;
 
   setPaperId: (id: string) => void;
   setPaperLandscape: (landscape: boolean) => void;
@@ -164,11 +207,20 @@ const DEFAULT_TRANSFORM: PhotoTransform = {
   flipX: false,
 };
 
-const DEFAULT_ADJUSTMENTS: ImageAdjustments = {
-  brightness: 0,
-  contrast: 0,
-  saturation: 0,
-  warmth: 0,
+const initialAttirePreset = getAttirePreset("navy-suit-tie");
+
+const DEFAULT_ATTIRE_SETTINGS: AttirePlacementSettings = {
+  enabled: false,
+  presetId: initialAttirePreset.id,
+  offsetX: 0,
+  offsetY: 0,
+  scale: 1,
+  widthScale: 1,
+  rotation: 0,
+  suitColor: initialAttirePreset.defaultSuitColor,
+  shirtColor: initialAttirePreset.defaultShirtColor,
+  tieColor: initialAttirePreset.defaultTieColor,
+  hideOriginalClothes: true,
 };
 
 export const useStudioStore = create<StudioState>((set, get) => ({
@@ -190,6 +242,19 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   downloadError: null,
   maskThreshold: 50,
   maskFeather: 1,
+
+  attireModelId: DEFAULT_ATTIRE_MODEL_ID,
+  attireModelAvailability: null,
+  downloadingAttireModelId: null,
+  attireDownloadProgress: null,
+  attireDownloadError: null,
+  isProcessingAttire: false,
+  attireProgress: null,
+  attireError: null,
+  attireLastBackend: null,
+  attireLastMs: null,
+  attireSegmentation: null,
+  attireSettings: { ...DEFAULT_ATTIRE_SETTINGS },
 
   activeTool: "move",
   brushSize: 28,
@@ -236,6 +301,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       bgRemoved: false,
       bgError: null,
       bgProgress: null,
+      attireSegmentation: null,
+      attireError: null,
+      attireProgress: null,
+      attireSettings: { ...DEFAULT_ATTIRE_SETTINGS },
       transform: { ...DEFAULT_TRANSFORM },
       adjustments: { ...DEFAULT_ADJUSTMENTS },
       viewMode: "editor",
@@ -253,6 +322,10 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       bgRemoved: false,
       bgError: null,
       bgProgress: null,
+      attireSegmentation: null,
+      attireError: null,
+      attireProgress: null,
+      attireSettings: { ...DEFAULT_ATTIRE_SETTINGS },
       transform: { ...DEFAULT_TRANSFORM },
       adjustments: { ...DEFAULT_ADJUSTMENTS },
       statusMessage: null,
@@ -285,6 +358,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   updateAdjustments: (patch) =>
     set((s) => ({ adjustments: { ...s.adjustments, ...patch } })),
+  applyAdjustmentPreset: (values) =>
+    set({ adjustments: { ...DEFAULT_ADJUSTMENTS, ...values } }),
   resetAdjustments: () => set({ adjustments: { ...DEFAULT_ADJUSTMENTS } }),
 
   setModelId: (modelId) => set({ modelId }),
@@ -435,6 +510,150 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       bgRemoved: true,
     });
   },
+
+  setAttireModelId: (attireModelId) => set({ attireModelId }),
+
+  checkAttireModels: async () => {
+    const attireModelAvailability = await verifyAllAttireModels();
+    set({ attireModelAvailability });
+  },
+
+  downloadAttireModel: async (targetModelId) => {
+    if (get().downloadingAttireModelId) return;
+    set({
+      downloadingAttireModelId: targetModelId,
+      attireDownloadProgress: {
+        modelId: targetModelId,
+        downloadedBytes: 0,
+        totalBytes: null,
+        percent: 0,
+      },
+      attireDownloadError: null,
+      statusMessage: `Downloading Hugging Face model (${targetModelId})...`,
+    });
+
+    try {
+      await downloadOptionalModelToLocal(targetModelId, (p) => {
+        set({ attireDownloadProgress: p });
+      });
+      await get().checkAttireModels();
+      set({
+        downloadingAttireModelId: null,
+        attireDownloadProgress: null,
+        statusMessage: `Downloaded ${targetModelId} — ready for local cloth detection`,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Failed to download Hugging Face cloth model.";
+      set({
+        downloadingAttireModelId: null,
+        attireDownloadProgress: null,
+        attireDownloadError: msg,
+        statusMessage: `Attire model download failed: ${msg}`,
+      });
+    }
+  },
+
+  deleteDownloadedAttireModel: async (targetModelId) => {
+    if (get().attireModelId === targetModelId) {
+      await releaseCachedAttireModel();
+    }
+    await removeOptionalModelFromLocal(targetModelId);
+    await get().checkAttireModels();
+    set({ statusMessage: `Removed local copy of ${targetModelId}` });
+  },
+
+  runAttireAutoFit: async (overrideModelId) => {
+    const { photo, attireModelId, executionBackend, isProcessingAttire } = get();
+    if (!photo || isProcessingAttire) return;
+
+    const chosenModel = overrideModelId ?? attireModelId;
+    set({
+      attireModelId: chosenModel,
+      isProcessingAttire: true,
+      attireError: null,
+      attireProgress: {
+        stage: "verifying",
+        message: "Checking Hugging Face clothes model...",
+        percent: 5,
+      },
+    });
+
+    try {
+      const result = await runClothSegmentationOffline({
+        sourceImage: photo.workingCanvas,
+        targetWidth: photo.workingWidth,
+        targetHeight: photo.workingHeight,
+        modelId: chosenModel,
+        backend: executionBackend,
+        onProgress: (attireProgress) => set({ attireProgress }),
+      });
+
+      set((s) => ({
+        attireSegmentation: {
+          clothesMask: result.clothesMask,
+          headProtectMask: result.headProtectMask,
+          width: result.width,
+          height: result.height,
+          autoPlacement: result.autoPlacement,
+        },
+        attireSettings: {
+          ...s.attireSettings,
+          enabled: true,
+          offsetX: 0,
+          offsetY: 0,
+          scale: 1,
+          widthScale: 1,
+          rotation: 0,
+        },
+        isProcessingAttire: false,
+        attireProgress: null,
+        attireLastBackend: result.backendUsed,
+        attireLastMs: result.durationMs,
+        statusMessage: `Formal attire auto-fitted (${result.backendUsed.toUpperCase()} · ${result.durationMs} ms)`,
+      }));
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Cloth segmentation failed unexpectedly.";
+      set({
+        isProcessingAttire: false,
+        attireProgress: null,
+        attireError: msg,
+        statusMessage: `Attire AI Error: ${msg}`,
+      });
+    }
+  },
+
+  selectAttirePreset: (presetId) => {
+    const preset = getAttirePreset(presetId);
+    set((s) => ({
+      attireSettings: {
+        ...s.attireSettings,
+        enabled: true,
+        presetId: preset.id,
+        suitColor: preset.defaultSuitColor,
+        shirtColor: preset.defaultShirtColor,
+        tieColor: preset.defaultTieColor,
+      },
+    }));
+  },
+
+  updateAttireSettings: (patch) =>
+    set((s) => ({ attireSettings: { ...s.attireSettings, ...patch } })),
+
+  resetAttirePlacement: () =>
+    set((s) => ({
+      attireSettings: {
+        ...s.attireSettings,
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        widthScale: 1,
+        rotation: 0,
+      },
+    })),
 
   setPaperId: (paperId) => set({ paperId }),
   setPaperLandscape: (paperLandscape) => set({ paperLandscape }),
