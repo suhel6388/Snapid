@@ -1,9 +1,10 @@
 import * as ort from "onnxruntime-web";
-import { isWebGpuSupported } from "./bg-removal";
+import { isWebGpuSupported, removeBackgroundOffline } from "./bg-removal";
 import {
   ATTIRE_MODELS,
   type AttireModelId,
   type AttireModelSpec,
+  DEFAULT_MODEL_ID,
   type ExecutionBackend,
   getAttireModelSpec,
 } from "./models";
@@ -43,6 +44,18 @@ export interface ClothSegmentationResult {
   autoPlacement: AttireAutoPlacement;
   modelId: AttireModelId;
   backendUsed: "webgpu" | "wasm";
+  durationMs: number;
+}
+
+export interface ExtractedGarmentData {
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+  /** Normalized X anchor (0..1) of the collar center */
+  neckAnchorX: number;
+  /** Normalized Y anchor (0..1) where the subject's neck/collar meets the garment */
+  neckAnchorY: number;
+  method: "alpha" | "segformer" | "rmbg";
   durationMs: number;
 }
 
@@ -466,4 +479,175 @@ export async function runClothSegmentationOffline(params: {
       }
     }
   }
+}
+
+export function disposeExtractedGarment(garment: ExtractedGarmentData | null): void {
+  if (!garment) return;
+  garment.canvas.width = 0;
+  garment.canvas.height = 0;
+}
+
+/**
+ * Extracts a clean, tightly cropped transparent garment from any uploaded cloth photo
+ * using existing alpha, Hugging Face SegFormer clothes parsing, or bundled RMBG-1.4 fallback.
+ */
+export async function extractGarmentFromImageOffline(params: {
+  sourceCanvas: HTMLCanvasElement;
+  modelId: AttireModelId;
+  backend: ExecutionBackend;
+  onProgress?: (p: AttireSegmentationProgress) => void;
+}): Promise<ExtractedGarmentData> {
+  const { sourceCanvas, modelId, backend, onProgress } = params;
+  const startedAt = performance.now();
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+
+  const srcCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+  if (!srcCtx) {
+    throw new Error("Could not read uploaded cloth image.");
+  }
+  const srcImg = srcCtx.getImageData(0, 0, w, h);
+  const srcData = srcImg.data;
+  const totalPixels = w * h;
+
+  let transparentPixels = 0;
+  for (let i = 3; i < srcData.length; i += 4) {
+    if (srcData[i] < 235) transparentPixels++;
+  }
+
+  let alpha: Uint8ClampedArray;
+  let method: "alpha" | "segformer" | "rmbg" = "segformer";
+
+  if (transparentPixels / Math.max(1, totalPixels) > 0.08) {
+    method = "alpha";
+    alpha = new Uint8ClampedArray(totalPixels);
+    for (let i = 0, p = 0; i < srcData.length; i += 4, p++) {
+      alpha[p] = srcData[i + 3];
+    }
+  } else {
+    onProgress?.({
+      stage: "inference",
+      message: "Extracting garment from uploaded cloth image...",
+      percent: 55,
+    });
+
+    const seg = await runClothSegmentationOffline({
+      sourceImage: sourceCanvas,
+      targetWidth: w,
+      targetHeight: h,
+      modelId,
+      backend,
+      onProgress,
+    });
+
+    let clothCount = 0;
+    for (let p = 0; p < seg.clothesMask.length; p++) {
+      if (seg.clothesMask[p] > 96) clothCount++;
+    }
+
+    if (clothCount / Math.max(1, totalPixels) >= 0.03) {
+      method = "segformer";
+      alpha = seg.clothesMask;
+    } else {
+      method = "rmbg";
+      onProgress?.({
+        stage: "inference",
+        message: "Refining flat-lay garment cutout with RMBG-1.4...",
+        percent: 72,
+      });
+      const bgRes = await removeBackgroundOffline({
+        sourceImage: sourceCanvas,
+        targetWidth: w,
+        targetHeight: h,
+        modelId: DEFAULT_MODEL_ID,
+        backend,
+      });
+      alpha = bgRes.alphaMask;
+    }
+  }
+
+  // Find tight bounding box of extracted garment
+  let minX = w;
+  let maxX = -1;
+  let minY = h;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (alpha[y * w + x] > 28) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX <= minX || maxY <= minY) {
+    throw new Error(
+      "Could not detect clothing in the uploaded cloth image. Try a clearer garment photo."
+    );
+  }
+
+  const pad = 4;
+  minX = Math.max(0, minX - pad);
+  minY = Math.max(0, minY - pad);
+  maxX = Math.min(w - 1, maxX + pad);
+  maxY = Math.min(h - 1, maxY + pad);
+
+  const cropW = maxX - minX + 1;
+  const cropH = maxY - minY + 1;
+
+  const garmentCanvas = document.createElement("canvas");
+  garmentCanvas.width = cropW;
+  garmentCanvas.height = cropH;
+  const gCtx = garmentCanvas.getContext("2d", { willReadFrequently: true });
+  if (!gCtx) {
+    throw new Error("Unable to allocate garment canvas.");
+  }
+
+  const outImg = gCtx.createImageData(cropW, cropH);
+  const outData = outImg.data;
+  for (let y = 0; y < cropH; y++) {
+    const sy = minY + y;
+    for (let x = 0; x < cropW; x++) {
+      const sx = minX + x;
+      const si = (sy * w + sx) * 4;
+      const di = (y * cropW + x) * 4;
+      const a = alpha[sy * w + sx];
+      outData[di] = srcData[si];
+      outData[di + 1] = srcData[si + 1];
+      outData[di + 2] = srcData[si + 2];
+      outData[di + 3] = Math.round((srcData[si + 3] * a) / 255);
+    }
+  }
+  gCtx.putImageData(outImg, 0, 0);
+
+  // Locate neckline dip inside center 30%..70% of cropped garment top edge
+  const scanStartX = Math.floor(cropW * 0.36);
+  const scanEndX = Math.ceil(cropW * 0.64);
+  let centerTopSum = 0;
+  let centerTopSamples = 0;
+  for (let x = scanStartX; x <= scanEndX; x++) {
+    for (let y = 0; y < Math.floor(cropH * 0.45); y++) {
+      if (outData[(y * cropW + x) * 4 + 3] > 96) {
+        centerTopSum += y;
+        centerTopSamples++;
+        break;
+      }
+    }
+  }
+  const neckY =
+    centerTopSamples > 0
+      ? Math.min(0.32, Math.max(0.04, centerTopSum / centerTopSamples / cropH))
+      : 0.14;
+
+  return {
+    canvas: garmentCanvas,
+    width: cropW,
+    height: cropH,
+    neckAnchorX: 0.5,
+    neckAnchorY: Number(neckY.toFixed(4)),
+    method,
+    durationMs: Math.round(performance.now() - startedAt),
+  };
 }
