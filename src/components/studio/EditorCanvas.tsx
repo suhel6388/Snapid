@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Stage, Layer, Rect, Image as KonvaImage, Group, Line, Ellipse, Text, Circle } from "react-konva";
 import type Konva from "konva";
 import {
@@ -47,6 +54,13 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
   const canvasZoom = useStudioStore((s) => s.canvasZoom);
   const isProcessingBg = useStudioStore((s) => s.isProcessingBg);
   const bgProgress = useStudioStore((s) => s.bgProgress);
+  const attireSettings = useStudioStore((s) => s.attireSettings);
+  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
+  const isProcessingAttire = useStudioStore((s) => s.isProcessingAttire);
+  const attireProgress = useStudioStore((s) => s.attireProgress);
+
+  const deferredAdjustments = useDeferredValue(adjustments);
+  const deferredAttire = useDeferredValue(attireSettings);
 
   const templateId = useStudioStore((s) => s.templateId);
   const customWidth = useStudioStore((s) => s.customWidth);
@@ -88,7 +102,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Build processed subject canvas whenever source, mask, feather, or adjustments change
+  // Build processed subject canvas whenever source, mask, feather, adjustments, or attire change
   const subjectCanvas = useMemo(() => {
     if (!photo) return null;
     return buildProcessedSubjectCanvas({
@@ -96,9 +110,20 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
       alphaMask: bgRemoved ? alphaMask : null,
       maskThreshold,
       maskFeather,
-      adjustments,
+      adjustments: deferredAdjustments,
+      attire: deferredAttire,
+      attireSegmentation,
     });
-  }, [photo, alphaMask, bgRemoved, maskThreshold, maskFeather, adjustments]);
+  }, [
+    photo,
+    alphaMask,
+    bgRemoved,
+    maskThreshold,
+    maskFeather,
+    deferredAdjustments,
+    deferredAttire,
+    attireSegmentation,
+  ]);
 
   // Clean up transient processed subject canvas when replaced/unmounted
   useEffect(() => {
@@ -583,18 +608,26 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
       )}
 
       {/* AI Inference Progress Overlay */}
-      {isProcessingBg && bgProgress && (
+      {((isProcessingBg && bgProgress) || (isProcessingAttire && attireProgress)) && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/70 backdrop-blur-sm">
           <div className="w-80 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
             <div className="flex items-center gap-2.5 text-sm font-semibold text-zinc-100">
               <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-              <span>Local AI Background Removal</span>
+              <span>
+                {isProcessingAttire
+                  ? "Local AI Cloth Detection"
+                  : "Local AI Background Removal"}
+              </span>
             </div>
-            <p className="mt-2 text-xs text-zinc-400">{bgProgress.message}</p>
+            <p className="mt-2 text-xs text-zinc-400">
+              {(isProcessingAttire ? attireProgress : bgProgress)?.message}
+            </p>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
               <div
                 className="h-full rounded-full bg-indigo-500 transition-all duration-300"
-                style={{ width: `${bgProgress.percent}%` }}
+                style={{
+                  width: `${(isProcessingAttire ? attireProgress : bgProgress)?.percent ?? 0}%`,
+                }}
               />
             </div>
             <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500">
@@ -602,7 +635,9 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
                 <Sparkles className="h-3 w-3 text-indigo-400" />
                 Running 100% offline
               </span>
-              <span className="tabular-nums">{bgProgress.percent}%</span>
+              <span className="tabular-nums">
+                {(isProcessingAttire ? attireProgress : bgProgress)?.percent ?? 0}%
+              </span>
             </div>
           </div>
         </div>
