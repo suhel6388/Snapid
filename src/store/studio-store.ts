@@ -10,6 +10,9 @@ import {
 import {
   type AttireModelAvailability,
   type AttireSegmentationProgress,
+  type ExtractedGarmentData,
+  disposeExtractedGarment,
+  extractGarmentFromImageOffline,
   releaseCachedAttireModel,
   runClothSegmentationOffline,
   verifyAllAttireModels,
@@ -91,6 +94,8 @@ interface StudioState {
   attireLastBackend: "webgpu" | "wasm" | null;
   attireLastMs: number | null;
   attireSegmentation: AttireSegmentationData | null;
+  customClothPhoto: LoadedPhoto | null;
+  extractedGarment: ExtractedGarmentData | null;
   attireSettings: AttirePlacementSettings;
 
   // Tool & UI state
@@ -172,10 +177,13 @@ interface StudioState {
 
   // Attire actions
   setAttireModelId: (id: AttireModelId) => void;
+  setCustomClothPhoto: (photo: LoadedPhoto) => void;
+  clearCustomClothPhoto: () => void;
   checkAttireModels: () => Promise<void>;
   downloadAttireModel: (modelId: AttireModelId) => Promise<void>;
   deleteDownloadedAttireModel: (modelId: AttireModelId) => Promise<void>;
   runAttireAutoFit: (overrideModelId?: AttireModelId) => Promise<void>;
+  runUploadedClothTryOn: (overrideModelId?: AttireModelId) => Promise<void>;
   selectAttirePreset: (presetId: AttirePresetId) => void;
   updateAttireSettings: (patch: Partial<AttirePlacementSettings>) => void;
   resetAttirePlacement: () => void;
@@ -211,12 +219,14 @@ const initialAttirePreset = getAttirePreset("navy-suit-tie");
 
 const DEFAULT_ATTIRE_SETTINGS: AttirePlacementSettings = {
   enabled: false,
+  sourceMode: "preset",
   presetId: initialAttirePreset.id,
   offsetX: 0,
   offsetY: 0,
   scale: 1,
   widthScale: 1,
   rotation: 0,
+  neckScoop: 8,
   suitColor: initialAttirePreset.defaultSuitColor,
   shirtColor: initialAttirePreset.defaultShirtColor,
   tieColor: initialAttirePreset.defaultTieColor,
@@ -254,6 +264,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   attireLastBackend: null,
   attireLastMs: null,
   attireSegmentation: null,
+  customClothPhoto: null,
+  extractedGarment: null,
   attireSettings: { ...DEFAULT_ATTIRE_SETTINGS },
 
   activeTool: "move",
@@ -314,6 +326,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   clearPhoto: () => {
     disposeLoadedPhoto(get().photo);
+    disposeLoadedPhoto(get().customClothPhoto);
+    disposeExtractedGarment(get().extractedGarment);
     set({
       photo: null,
       alphaMask: null,
@@ -323,6 +337,8 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       bgError: null,
       bgProgress: null,
       attireSegmentation: null,
+      customClothPhoto: null,
+      extractedGarment: null,
       attireError: null,
       attireProgress: null,
       attireSettings: { ...DEFAULT_ATTIRE_SETTINGS },
@@ -513,6 +529,40 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   setAttireModelId: (attireModelId) => set({ attireModelId }),
 
+  setCustomClothPhoto: (nextCloth) => {
+    const prevCloth = get().customClothPhoto;
+    if (prevCloth && prevCloth !== nextCloth) {
+      disposeLoadedPhoto(prevCloth);
+    }
+    disposeExtractedGarment(get().extractedGarment);
+    set((s) => ({
+      customClothPhoto: nextCloth,
+      extractedGarment: null,
+      attireError: null,
+      attireSettings: {
+        ...s.attireSettings,
+        sourceMode: "custom",
+      },
+      statusMessage: `Loaded cloth image: ${nextCloth.fileName}`,
+    }));
+  },
+
+  clearCustomClothPhoto: () => {
+    disposeLoadedPhoto(get().customClothPhoto);
+    disposeExtractedGarment(get().extractedGarment);
+    set((s) => ({
+      customClothPhoto: null,
+      extractedGarment: null,
+      attireError: null,
+      attireSettings: {
+        ...s.attireSettings,
+        sourceMode: "preset",
+        enabled: false,
+      },
+      statusMessage: "Cleared uploaded cloth image",
+    }));
+  },
+
   checkAttireModels: async () => {
     const attireModelAvailability = await verifyAllAttireModels();
     set({ attireModelAvailability });
@@ -602,6 +652,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         attireSettings: {
           ...s.attireSettings,
           enabled: true,
+          sourceMode: "preset",
           offsetX: 0,
           offsetY: 0,
           scale: 1,
@@ -626,12 +677,106 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
   },
 
+  runUploadedClothTryOn: async (overrideModelId) => {
+    const {
+      photo,
+      customClothPhoto,
+      attireModelId,
+      executionBackend,
+      isProcessingAttire,
+    } = get();
+    if (!photo || !customClothPhoto || isProcessingAttire) return;
+
+    const chosenModel = overrideModelId ?? attireModelId;
+    set({
+      attireModelId: chosenModel,
+      isProcessingAttire: true,
+      attireError: null,
+      attireProgress: {
+        stage: "verifying",
+        message: "Checking downloaded Hugging Face cloth model...",
+        percent: 5,
+      },
+    });
+
+    try {
+      const subjectSeg = await runClothSegmentationOffline({
+        sourceImage: photo.workingCanvas,
+        targetWidth: photo.workingWidth,
+        targetHeight: photo.workingHeight,
+        modelId: chosenModel,
+        backend: executionBackend,
+        onProgress: (p) =>
+          set({
+            attireProgress: {
+              ...p,
+              message: `Subject: ${p.message}`,
+              percent: Math.round(p.percent * 0.45),
+            },
+          }),
+      });
+
+      const garment = await extractGarmentFromImageOffline({
+        sourceCanvas: customClothPhoto.workingCanvas,
+        modelId: chosenModel,
+        backend: executionBackend,
+        onProgress: (p) =>
+          set({
+            attireProgress: {
+              ...p,
+              message: `Cloth: ${p.message}`,
+              percent: 45 + Math.round(p.percent * 0.52),
+            },
+          }),
+      });
+
+      disposeExtractedGarment(get().extractedGarment);
+
+      const totalMs = subjectSeg.durationMs + garment.durationMs;
+      set((s) => ({
+        attireSegmentation: {
+          clothesMask: subjectSeg.clothesMask,
+          headProtectMask: subjectSeg.headProtectMask,
+          width: subjectSeg.width,
+          height: subjectSeg.height,
+          autoPlacement: subjectSeg.autoPlacement,
+        },
+        extractedGarment: garment,
+        attireSettings: {
+          ...s.attireSettings,
+          enabled: true,
+          sourceMode: "custom",
+          offsetX: 0,
+          offsetY: 0,
+          scale: 1,
+          widthScale: 1,
+          rotation: 0,
+        },
+        isProcessingAttire: false,
+        attireProgress: null,
+        attireLastBackend: subjectSeg.backendUsed,
+        attireLastMs: totalMs,
+        statusMessage: `Uploaded cloth fitted offline (${subjectSeg.backendUsed.toUpperCase()} · ${totalMs} ms)`,
+      }));
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Uploaded cloth try-on failed unexpectedly.";
+      set({
+        isProcessingAttire: false,
+        attireProgress: null,
+        attireError: msg,
+        statusMessage: `Cloth Try-On Error: ${msg}`,
+      });
+    }
+  },
+
   selectAttirePreset: (presetId) => {
     const preset = getAttirePreset(presetId);
     set((s) => ({
       attireSettings: {
         ...s.attireSettings,
         enabled: true,
+        sourceMode: "preset",
         presetId: preset.id,
         suitColor: preset.defaultSuitColor,
         shirtColor: preset.defaultShirtColor,
@@ -652,6 +797,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         scale: 1,
         widthScale: 1,
         rotation: 0,
+        neckScoop: 8,
       },
     })),
 
