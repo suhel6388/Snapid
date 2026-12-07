@@ -15,15 +15,26 @@ import {
   Palette,
   Printer,
   RotateCcw,
+  Shirt,
   Sliders,
   Sparkles,
   Trash2,
+  Wand2,
 } from "lucide-react";
-import { isWebGpuSupported } from "@/lib/bg-removal";
 import {
+  ATTIRE_PRESETS,
+  type AttirePresetId,
+  getAttirePreset,
+} from "@/lib/attire-presets";
+import { isWebGpuSupported } from "@/lib/bg-removal";
+import { ADJUSTMENT_PRESETS } from "@/lib/image-processing";
+import {
+  ATTIRE_MODELS,
+  type AttireModelId,
   BUNDLED_MODELS,
   type BgModelId,
   type ExecutionBackend,
+  getAttireModelSpec,
   getModelSpec,
 } from "@/lib/models";
 import {
@@ -119,12 +130,37 @@ export default function RightInspector({
   const downloadModel = useStudioStore((s) => s.downloadModel);
   const deleteDownloadedModel = useStudioStore((s) => s.deleteDownloadedModel);
 
+  // Attire AI state
+  const attireModelId = useStudioStore((s) => s.attireModelId);
+  const attireModelAvailability = useStudioStore((s) => s.attireModelAvailability);
+  const downloadingAttireModelId = useStudioStore((s) => s.downloadingAttireModelId);
+  const attireDownloadProgress = useStudioStore((s) => s.attireDownloadProgress);
+  const attireDownloadError = useStudioStore((s) => s.attireDownloadError);
+  const isProcessingAttire = useStudioStore((s) => s.isProcessingAttire);
+  const attireError = useStudioStore((s) => s.attireError);
+  const attireLastBackend = useStudioStore((s) => s.attireLastBackend);
+  const attireLastMs = useStudioStore((s) => s.attireLastMs);
+  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
+  const attireSettings = useStudioStore((s) => s.attireSettings);
+
+  const setAttireModelId = useStudioStore((s) => s.setAttireModelId);
+  const checkAttireModels = useStudioStore((s) => s.checkAttireModels);
+  const downloadAttireModel = useStudioStore((s) => s.downloadAttireModel);
+  const deleteDownloadedAttireModel = useStudioStore(
+    (s) => s.deleteDownloadedAttireModel
+  );
+  const runAttireAutoFit = useStudioStore((s) => s.runAttireAutoFit);
+  const selectAttirePreset = useStudioStore((s) => s.selectAttirePreset);
+  const updateAttireSettings = useStudioStore((s) => s.updateAttireSettings);
+  const resetAttirePlacement = useStudioStore((s) => s.resetAttirePlacement);
+
   // Adjustments & Transform
   const transform = useStudioStore((s) => s.transform);
   const adjustments = useStudioStore((s) => s.adjustments);
   const updateTransform = useStudioStore((s) => s.updateTransform);
   const resetTransform = useStudioStore((s) => s.resetTransform);
   const updateAdjustments = useStudioStore((s) => s.updateAdjustments);
+  const applyAdjustmentPreset = useStudioStore((s) => s.applyAdjustmentPreset);
   const resetAdjustments = useStudioStore((s) => s.resetAdjustments);
 
   // Print sheet & Export
@@ -147,8 +183,9 @@ export default function RightInspector({
 
   useEffect(() => {
     checkModels();
+    checkAttireModels();
     isWebGpuSupported().then(setWebGpuAvailable);
-  }, [checkModels]);
+  }, [checkModels, checkAttireModels]);
 
   const templateSpec = useMemo(
     () =>
@@ -198,8 +235,9 @@ export default function RightInspector({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: "template", label: "Template", icon: Layers },
-    { id: "background", label: "AI & BG", icon: Sparkles },
+    { id: "template", label: "Size", icon: Layers },
+    { id: "background", label: "AI BG", icon: Sparkles },
+    { id: "attire", label: "Cloth", icon: Shirt },
     { id: "adjust", label: "Adjust", icon: Sliders },
     { id: "export", label: "Export", icon: Download },
   ];
@@ -209,10 +247,16 @@ export default function RightInspector({
   const isDownloadingActive = downloadingModelId === modelId;
   const isModelReady = activeModelStatus?.available ?? activeModelSpec.bundled;
 
+  const activeAttireModelSpec = getAttireModelSpec(attireModelId);
+  const activeAttireModelStatus = attireModelAvailability?.[attireModelId];
+  const isDownloadingAttire = downloadingAttireModelId === attireModelId;
+  const isAttireModelReady = activeAttireModelStatus?.available ?? false;
+  const activeAttirePreset = getAttirePreset(attireSettings.presetId);
+
   return (
-    <aside className="flex w-80 lg:w-[340px] shrink-0 flex-col border-l border-zinc-800/90 bg-[#101217]">
+    <aside className="flex w-80 lg:w-[356px] shrink-0 flex-col border-l border-zinc-800/90 bg-[#101217]">
       {/* Tab Bar */}
-      <div className="grid grid-cols-4 border-b border-zinc-800/90 bg-[#0d0f13] p-1">
+      <div className="grid grid-cols-5 border-b border-zinc-800/90 bg-[#0d0f13] p-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = inspectorTab === tab.id;
@@ -665,9 +709,494 @@ export default function RightInspector({
           </>
         )}
 
+        {/* ================= CLOTH / ATTIRE TAB ================= */}
+        {inspectorTab === "attire" && (
+          <>
+            {/* Hugging Face Optional Cloth Model Picker */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="attire-model-select">Hugging Face Cloth Model</Label>
+                {isAttireModelReady ? (
+                  <Badge variant="success">
+                    <CheckCircle2 className="h-3 w-3" />
+                    Downloaded
+                  </Badge>
+                ) : (
+                  <Badge variant="warning">
+                    <AlertTriangle className="h-3 w-3" />
+                    Not Downloaded
+                  </Badge>
+                )}
+              </div>
+
+              <select
+                id="attire-model-select"
+                value={attireModelId}
+                onChange={(e) => setAttireModelId(e.target.value as AttireModelId)}
+                className="h-9 w-full rounded-lg border border-zinc-700/80 bg-zinc-900 px-2.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              >
+                {ATTIRE_MODELS.map((m) => {
+                  const st = attireModelAvailability?.[m.id];
+                  const tag = st?.available
+                    ? "Downloaded"
+                    : `Download ${m.sizeLabel}`;
+                  return (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({tag})
+                    </option>
+                  );
+                })}
+              </select>
+
+              <div className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-zinc-100">
+                    {activeAttireModelSpec.shortName}
+                  </span>
+                  <Badge variant="muted">{activeAttireModelSpec.badge}</Badge>
+                </div>
+                <p className="text-[11px] leading-snug text-zinc-400">
+                  {activeAttireModelSpec.description}
+                </p>
+                <div className="text-[10px] font-mono text-zinc-500">
+                  hf.co/{activeAttireModelSpec.repoId}
+                </div>
+
+                {!isAttireModelReady && (
+                  <div className="space-y-2 pt-0.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="w-full"
+                      disabled={Boolean(downloadingAttireModelId)}
+                      onClick={() => downloadAttireModel(attireModelId)}
+                    >
+                      {isDownloadingAttire ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CloudDownload className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isDownloadingAttire
+                          ? `Downloading (${attireDownloadProgress?.percent ?? 0}%)...`
+                          : `Download from Hugging Face (${activeAttireModelSpec.sizeLabel})`}
+                      </span>
+                    </Button>
+
+                    {isDownloadingAttire && attireDownloadProgress && (
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                          <div
+                            className="h-full rounded-full bg-indigo-500 transition-all duration-200"
+                            style={{ width: `${attireDownloadProgress.percent}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[10px] tabular-nums text-zinc-400">
+                          <span>
+                            {(attireDownloadProgress.downloadedBytes / 1024 / 1024).toFixed(1)} MB
+                            {attireDownloadProgress.totalBytes
+                              ? ` / ${(attireDownloadProgress.totalBytes / 1024 / 1024).toFixed(1)} MB`
+                              : ""}
+                          </span>
+                          <span>{attireDownloadProgress.percent}%</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {isAttireModelReady && (
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-[10px] text-emerald-400">
+                      Saved locally for offline cloth detection
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteDownloadedAttireModel(attireModelId)}
+                      className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove
+                    </button>
+                  </div>
+                )}
+
+                {attireDownloadError && (
+                  <p className="text-[11px] text-red-400">{attireDownloadError}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Button
+                className="w-full h-9 text-xs font-semibold"
+                disabled={!photo || isProcessingAttire || !isAttireModelReady}
+                onClick={() => runAttireAutoFit()}
+              >
+                <Wand2 className="h-4 w-4" />
+                {attireSegmentation
+                  ? "Re-detect Clothes & Auto-Fit"
+                  : "Auto-Detect Clothes & Fit Outfit"}
+              </Button>
+
+              {attireLastBackend && attireLastMs !== null && (
+                <div className="flex items-center justify-between rounded-lg bg-zinc-900/80 px-2.5 py-1.5 text-[11px] text-zinc-400 border border-zinc-800">
+                  <span>Last cloth parse: {attireLastBackend.toUpperCase()}</span>
+                  <span className="tabular-nums">{attireLastMs} ms</span>
+                </div>
+              )}
+
+              {attireError && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-[11px] text-red-300">
+                  {attireError}
+                </div>
+              )}
+            </div>
+
+            <Separator />
+
+            {/* Outfit Toggle & Presets */}
+            <div className="space-y-3">
+              <SwitchControl
+                label="Wear Formal Attire"
+                description="Overlay tailored suit/blazer while keeping your real face & hair"
+                checked={attireSettings.enabled}
+                onChange={(enabled) => updateAttireSettings({ enabled })}
+              />
+
+              {attireSegmentation && (
+                <SwitchControl
+                  label="Hide Original Clothing"
+                  description="Suppress segmented old shirt/hoodie (best with AI BG removed)"
+                  checked={attireSettings.hideOriginalClothes}
+                  onChange={(hideOriginalClothes) =>
+                    updateAttireSettings({ hideOriginalClothes })
+                  }
+                />
+              )}
+
+              <div className="space-y-1.5">
+                <Label>Formal Outfit Style</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ATTIRE_PRESETS.map((preset) => {
+                    const selected =
+                      attireSettings.enabled && attireSettings.presetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => selectAttirePreset(preset.id as AttirePresetId)}
+                        className={cn(
+                          "rounded-xl border p-2 text-left transition-all cursor-pointer",
+                          selected
+                            ? "border-indigo-500/75 bg-indigo-500/15"
+                            : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold text-zinc-100 truncate">
+                            {preset.shortName}
+                          </span>
+                          <span
+                            className="h-3 w-3 shrink-0 rounded-full border border-zinc-600"
+                            style={{ backgroundColor: preset.defaultSuitColor }}
+                          />
+                        </div>
+                        <span className="mt-0.5 block text-[10px] capitalize text-zinc-400">
+                          {preset.category}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {attireSettings.enabled && (
+              <>
+                <Separator />
+
+                {/* Outfit Fabric Colors */}
+                <div className="space-y-2.5">
+                  <Label>Garment Colors</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(activeAttirePreset.hasJacket ||
+                      activeAttirePreset.necklineStyle === "turtleneck") && (
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-zinc-400 block">
+                          {activeAttirePreset.necklineStyle === "turtleneck"
+                            ? "Knit"
+                            : "Jacket"}
+                        </span>
+                        <input
+                          type="color"
+                          aria-label="Suit Color"
+                          value={attireSettings.suitColor}
+                          onChange={(e) =>
+                            updateAttireSettings({ suitColor: e.target.value })
+                          }
+                          className="h-8 w-full cursor-pointer rounded border border-zinc-700 bg-zinc-900 p-0.5"
+                        />
+                      </div>
+                    )}
+                    {activeAttirePreset.necklineStyle !== "turtleneck" && (
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-zinc-400 block">Shirt</span>
+                        <input
+                          type="color"
+                          aria-label="Shirt Color"
+                          value={attireSettings.shirtColor}
+                          onChange={(e) =>
+                            updateAttireSettings({ shirtColor: e.target.value })
+                          }
+                          className="h-8 w-full cursor-pointer rounded border border-zinc-700 bg-zinc-900 p-0.5"
+                        />
+                      </div>
+                    )}
+                    {activeAttirePreset.hasTie && (
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-zinc-400 block">Tie</span>
+                        <input
+                          type="color"
+                          aria-label="Tie Color"
+                          value={attireSettings.tieColor}
+                          onChange={(e) =>
+                            updateAttireSettings({ tieColor: e.target.value })
+                          }
+                          className="h-8 w-full cursor-pointer rounded border border-zinc-700 bg-zinc-900 p-0.5"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <Separator />
+
+                {/* Fine-tune placement */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label>Fit & Alignment</Label>
+                    <button
+                      type="button"
+                      onClick={resetAttirePlacement}
+                      className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Reset Fit
+                    </button>
+                  </div>
+                  <SliderControl
+                    label="Vertical Position"
+                    value={Math.round(attireSettings.offsetY * 100)}
+                    min={-30}
+                    max={30}
+                    unit="%"
+                    onChange={(v) => updateAttireSettings({ offsetY: v / 100 })}
+                    onReset={() => updateAttireSettings({ offsetY: 0 })}
+                  />
+                  <SliderControl
+                    label="Horizontal Shift"
+                    value={Math.round(attireSettings.offsetX * 100)}
+                    min={-30}
+                    max={30}
+                    unit="%"
+                    onChange={(v) => updateAttireSettings({ offsetX: v / 100 })}
+                    onReset={() => updateAttireSettings({ offsetX: 0 })}
+                  />
+                  <SliderControl
+                    label="Overall Scale"
+                    value={Number(attireSettings.scale.toFixed(2))}
+                    min={0.6}
+                    max={1.6}
+                    step={0.02}
+                    unit="×"
+                    onChange={(scale) => updateAttireSettings({ scale })}
+                    onReset={() => updateAttireSettings({ scale: 1 })}
+                  />
+                  <SliderControl
+                    label="Shoulder Width"
+                    value={Number(attireSettings.widthScale.toFixed(2))}
+                    min={0.75}
+                    max={1.35}
+                    step={0.02}
+                    unit="×"
+                    onChange={(widthScale) => updateAttireSettings({ widthScale })}
+                    onReset={() => updateAttireSettings({ widthScale: 1 })}
+                  />
+                  <SliderControl
+                    label="Collar Tilt"
+                    value={Math.round(attireSettings.rotation)}
+                    min={-20}
+                    max={20}
+                    unit="°"
+                    onChange={(rotation) => updateAttireSettings({ rotation })}
+                    onReset={() => updateAttireSettings({ rotation: 0 })}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+
         {/* ================= ADJUST TAB ================= */}
         {inspectorTab === "adjust" && (
           <>
+            {/* One-Click Retouch Presets */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Studio Retouch Presets</Label>
+                <button
+                  type="button"
+                  onClick={resetAdjustments}
+                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset All
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {ADJUSTMENT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyAdjustmentPreset(preset.values)}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-indigo-500/60 hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Skin & Detail Retouch */}
+            <div className="space-y-3">
+              <Label>Skin & Detail Retouch</Label>
+              <SliderControl
+                label="Skin Smoothness"
+                value={adjustments.skinSmoothness}
+                min={0}
+                max={100}
+                onChange={(skinSmoothness) =>
+                  updateAdjustments({ skinSmoothness })
+                }
+                onReset={() => updateAdjustments({ skinSmoothness: 0 })}
+              />
+              <SliderControl
+                label="Sharpness"
+                value={adjustments.sharpness}
+                min={0}
+                max={100}
+                onChange={(sharpness) => updateAdjustments({ sharpness })}
+                onReset={() => updateAdjustments({ sharpness: 0 })}
+              />
+              <SliderControl
+                label="Clarity"
+                value={adjustments.clarity}
+                min={-40}
+                max={40}
+                onChange={(clarity) => updateAdjustments({ clarity })}
+                onReset={() => updateAdjustments({ clarity: 0 })}
+              />
+              <SliderControl
+                label="Noise Reduction"
+                value={adjustments.denoise}
+                min={0}
+                max={100}
+                onChange={(denoise) => updateAdjustments({ denoise })}
+                onReset={() => updateAdjustments({ denoise: 0 })}
+              />
+            </div>
+
+            <Separator />
+
+            {/* Lighting & Tone */}
+            <div className="space-y-3">
+              <Label>Lighting & Tone</Label>
+              <SliderControl
+                label="Exposure"
+                value={adjustments.exposure}
+                min={-50}
+                max={50}
+                onChange={(exposure) => updateAdjustments({ exposure })}
+                onReset={() => updateAdjustments({ exposure: 0 })}
+              />
+              <SliderControl
+                label="Brightness"
+                value={adjustments.brightness}
+                min={-40}
+                max={40}
+                onChange={(brightness) => updateAdjustments({ brightness })}
+                onReset={() => updateAdjustments({ brightness: 0 })}
+              />
+              <SliderControl
+                label="Contrast"
+                value={adjustments.contrast}
+                min={-40}
+                max={40}
+                onChange={(contrast) => updateAdjustments({ contrast })}
+                onReset={() => updateAdjustments({ contrast: 0 })}
+              />
+              <SliderControl
+                label="Highlights"
+                value={adjustments.highlights}
+                min={-50}
+                max={50}
+                onChange={(highlights) => updateAdjustments({ highlights })}
+                onReset={() => updateAdjustments({ highlights: 0 })}
+              />
+              <SliderControl
+                label="Shadows"
+                value={adjustments.shadows}
+                min={-50}
+                max={50}
+                onChange={(shadows) => updateAdjustments({ shadows })}
+                onReset={() => updateAdjustments({ shadows: 0 })}
+              />
+            </div>
+
+            <Separator />
+
+            {/* Color & White Balance */}
+            <div className="space-y-3">
+              <Label>Color & White Balance</Label>
+              <SliderControl
+                label="Saturation"
+                value={adjustments.saturation}
+                min={-50}
+                max={50}
+                onChange={(saturation) => updateAdjustments({ saturation })}
+                onReset={() => updateAdjustments({ saturation: 0 })}
+              />
+              <SliderControl
+                label="Vibrance"
+                value={adjustments.vibrance}
+                min={-50}
+                max={50}
+                onChange={(vibrance) => updateAdjustments({ vibrance })}
+                onReset={() => updateAdjustments({ vibrance: 0 })}
+              />
+              <SliderControl
+                label="Warmth"
+                value={adjustments.warmth}
+                min={-40}
+                max={40}
+                onChange={(warmth) => updateAdjustments({ warmth })}
+                onReset={() => updateAdjustments({ warmth: 0 })}
+              />
+              <SliderControl
+                label="Tint (Green ↔ Magenta)"
+                value={adjustments.tint}
+                min={-40}
+                max={40}
+                onChange={(tint) => updateAdjustments({ tint })}
+                onReset={() => updateAdjustments({ tint: 0 })}
+              />
+            </div>
+
+            <Separator />
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Framing & Alignment</Label>
@@ -699,54 +1228,6 @@ export default function RightInspector({
                 unit="°"
                 onChange={(rotation) => updateTransform({ rotation })}
                 onReset={() => updateTransform({ rotation: 0 })}
-              />
-            </div>
-
-            <Separator />
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label>Color & Lighting</Label>
-                <button
-                  type="button"
-                  onClick={resetAdjustments}
-                  className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
-                </button>
-              </div>
-              <SliderControl
-                label="Brightness"
-                value={adjustments.brightness}
-                min={-40}
-                max={40}
-                onChange={(brightness) => updateAdjustments({ brightness })}
-                onReset={() => updateAdjustments({ brightness: 0 })}
-              />
-              <SliderControl
-                label="Contrast"
-                value={adjustments.contrast}
-                min={-40}
-                max={40}
-                onChange={(contrast) => updateAdjustments({ contrast })}
-                onReset={() => updateAdjustments({ contrast: 0 })}
-              />
-              <SliderControl
-                label="Saturation"
-                value={adjustments.saturation}
-                min={-50}
-                max={50}
-                onChange={(saturation) => updateAdjustments({ saturation })}
-                onReset={() => updateAdjustments({ saturation: 0 })}
-              />
-              <SliderControl
-                label="Warmth"
-                value={adjustments.warmth}
-                min={-40}
-                max={40}
-                onChange={(warmth) => updateAdjustments({ warmth })}
-                onReset={() => updateAdjustments({ warmth: 0 })}
               />
             </div>
           </>
