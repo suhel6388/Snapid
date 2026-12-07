@@ -1,5 +1,8 @@
 import { type AttirePresetId, renderAttireToCanvas } from "./attire-presets";
-import { type AttireAutoPlacement } from "./cloth-fitting";
+import {
+  type AttireAutoPlacement,
+  type ExtractedGarmentData,
+} from "./cloth-fitting";
 import { buildSinglePagePdfFromJpeg } from "./pdf-export";
 import { computePrintSheetLayout, type PrintPaperPreset } from "./templates";
 
@@ -86,12 +89,14 @@ export const ADJUSTMENT_PRESETS: AdjustmentPreset[] = [
 
 export interface AttirePlacementSettings {
   enabled: boolean;
+  sourceMode?: "preset" | "custom";
   presetId: AttirePresetId;
   offsetX: number; // -0.35..0.35
   offsetY: number; // -0.35..0.35
   scale: number; // 0.6..1.6
   widthScale: number; // 0.75..1.35
   rotation: number; // -20..20 deg
+  neckScoop?: number; // 0..30 %
   suitColor: string;
   shirtColor: string;
   tieColor: string;
@@ -237,6 +242,7 @@ export function buildProcessedSubjectCanvas(params: {
   adjustments: ImageAdjustments;
   attire?: AttirePlacementSettings | null;
   attireSegmentation?: AttireSegmentationData | null;
+  customGarment?: ExtractedGarmentData | null;
 }): HTMLCanvasElement {
   const {
     sourceCanvas,
@@ -245,6 +251,7 @@ export function buildProcessedSubjectCanvas(params: {
     maskFeather,
     attire,
     attireSegmentation,
+    customGarment,
   } = params;
   const adj = resolveAdjustments(params.adjustments);
   const w = sourceCanvas.width;
@@ -415,6 +422,7 @@ export function buildProcessedSubjectCanvas(params: {
       height: h,
       attire,
       attireSegmentation: attireSegmentation ?? null,
+      customGarment: customGarment ?? null,
       hasBgCutout: Boolean(alphaMask),
     });
   }
@@ -429,10 +437,24 @@ function compositeAttireLayer(params: {
   height: number;
   attire: AttirePlacementSettings;
   attireSegmentation: AttireSegmentationData | null;
+  customGarment: ExtractedGarmentData | null;
   hasBgCutout: boolean;
 }): void {
-  const { outCtx, subjectData, width, height, attire, attireSegmentation, hasBgCutout } =
-    params;
+  const {
+    outCtx,
+    subjectData,
+    width,
+    height,
+    attire,
+    attireSegmentation,
+    customGarment,
+    hasBgCutout,
+  } = params;
+
+  const isCustomMode = attire.sourceMode === "custom";
+  if (isCustomMode && !customGarment) {
+    return;
+  }
 
   const hasValidSeg =
     attireSegmentation !== null &&
@@ -465,38 +487,99 @@ function compositeAttireLayer(params: {
         garmentHeight: 0.56,
       };
 
-  const garmentW = Math.max(
-    48,
-    Math.round(width * basePlacement.garmentWidth * attire.scale * attire.widthScale)
-  );
-  const garmentH = Math.max(
-    48,
-    Math.round(height * basePlacement.garmentHeight * attire.scale)
-  );
-
-  const outfitCanvas = renderAttireToCanvas({
-    presetId: attire.presetId,
-    width: garmentW,
-    height: garmentH,
-    suitColor: attire.suitColor,
-    shirtColor: attire.shirtColor,
-    tieColor: attire.tieColor,
-  });
-
   const anchorX = (basePlacement.centerX + attire.offsetX) * width;
   const anchorY = (basePlacement.collarY + attire.offsetY) * height;
 
-  outCtx.save();
-  outCtx.imageSmoothingEnabled = true;
-  outCtx.imageSmoothingQuality = "high";
-  outCtx.translate(anchorX, anchorY);
-  outCtx.rotate((attire.rotation * Math.PI) / 180);
-  // Collar anchor in renderAttireToCanvas is at (0.5 * w, 0.14 * h)
-  outCtx.drawImage(outfitCanvas, -garmentW * 0.5, -garmentH * 0.14);
-  outCtx.restore();
+  if (isCustomMode && customGarment) {
+    const garmentW = Math.max(
+      48,
+      Math.round(width * basePlacement.garmentWidth * attire.scale * attire.widthScale)
+    );
+    const garmentAspect = customGarment.height / Math.max(1, customGarment.width);
+    const garmentH = Math.max(
+      48,
+      Math.round((garmentW * garmentAspect) / Math.max(0.5, attire.widthScale))
+    );
 
-  outfitCanvas.width = 0;
-  outfitCanvas.height = 0;
+    const scratch = document.createElement("canvas");
+    scratch.width = garmentW;
+    scratch.height = garmentH;
+    const sCtx = scratch.getContext("2d");
+    if (sCtx) {
+      sCtx.imageSmoothingEnabled = true;
+      sCtx.imageSmoothingQuality = "high";
+      sCtx.drawImage(customGarment.canvas, 0, 0, garmentW, garmentH);
+
+      const scoopPct = attire.neckScoop ?? 0;
+      if (scoopPct > 0) {
+        const scoopX = garmentW * customGarment.neckAnchorX;
+        const scoopY = garmentH * customGarment.neckAnchorY;
+        const scoopRadius = garmentW * (0.07 + (scoopPct / 100) * 0.25);
+        sCtx.save();
+        sCtx.globalCompositeOperation = "destination-out";
+        const grad = sCtx.createRadialGradient(
+          scoopX,
+          scoopY - scoopRadius * 0.25,
+          scoopRadius * 0.15,
+          scoopX,
+          scoopY,
+          scoopRadius
+        );
+        grad.addColorStop(0, "rgba(0,0,0,1)");
+        grad.addColorStop(0.7, "rgba(0,0,0,0.65)");
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        sCtx.fillStyle = grad;
+        sCtx.beginPath();
+        sCtx.arc(scoopX, scoopY, scoopRadius, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.restore();
+      }
+
+      outCtx.save();
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.imageSmoothingQuality = "high";
+      outCtx.translate(anchorX, anchorY);
+      outCtx.rotate((attire.rotation * Math.PI) / 180);
+      outCtx.drawImage(
+        scratch,
+        -garmentW * customGarment.neckAnchorX,
+        -garmentH * customGarment.neckAnchorY
+      );
+      outCtx.restore();
+    }
+    scratch.width = 0;
+    scratch.height = 0;
+  } else {
+    const garmentW = Math.max(
+      48,
+      Math.round(width * basePlacement.garmentWidth * attire.scale * attire.widthScale)
+    );
+    const garmentH = Math.max(
+      48,
+      Math.round(height * basePlacement.garmentHeight * attire.scale)
+    );
+
+    const outfitCanvas = renderAttireToCanvas({
+      presetId: attire.presetId,
+      width: garmentW,
+      height: garmentH,
+      suitColor: attire.suitColor,
+      shirtColor: attire.shirtColor,
+      tieColor: attire.tieColor,
+    });
+
+    outCtx.save();
+    outCtx.imageSmoothingEnabled = true;
+    outCtx.imageSmoothingQuality = "high";
+    outCtx.translate(anchorX, anchorY);
+    outCtx.rotate((attire.rotation * Math.PI) / 180);
+    // Collar anchor in renderAttireToCanvas is at (0.5 * w, 0.14 * h)
+    outCtx.drawImage(outfitCanvas, -garmentW * 0.5, -garmentH * 0.14);
+    outCtx.restore();
+
+    outfitCanvas.width = 0;
+    outfitCanvas.height = 0;
+  }
 
   // Restore face, hair, and chin pixels smoothly ON TOP of the collar/shirt
   if (hasValidSeg && attireSegmentation) {
