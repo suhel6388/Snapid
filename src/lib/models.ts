@@ -4,6 +4,12 @@ export type BgModelId =
   | "modnet"
   | "u2netp";
 
+export type AttireModelId =
+  | "segformer-b0-clothes"
+  | "segformer-b2-clothes";
+
+export type AnyModelId = BgModelId | AttireModelId;
+
 export type ExecutionBackend = "auto" | "webgpu" | "wasm";
 
 export interface BgModelSpec {
@@ -26,6 +32,26 @@ export interface BgModelSpec {
   normalizeOutput: boolean;
   description: string;
 }
+
+export interface AttireModelSpec {
+  id: AttireModelId;
+  name: string;
+  shortName: string;
+  badge: string;
+  repoId: string;
+  fileName: string;
+  /** Always false: downloaded on-demand from Hugging Face when the user chooses */
+  bundled: false;
+  downloadUrl: string;
+  sizeLabel: string;
+  minExpectedBytes: number;
+  inputSize: number;
+  mean: [number, number, number];
+  std: [number, number, number];
+  description: string;
+}
+
+export type AnyModelSpec = BgModelSpec | AttireModelSpec;
 
 export const BUNDLED_MODELS: BgModelSpec[] = [
   {
@@ -104,8 +130,60 @@ export const BUNDLED_MODELS: BgModelSpec[] = [
   },
 ];
 
+export const ATTIRE_MODELS: AttireModelSpec[] = [
+  {
+    id: "segformer-b0-clothes",
+    name: "SegFormer-B0 Clothes (Quantized)",
+    shortName: "SegFormer-B0 Light",
+    badge: "Hugging Face · 4.4 MB",
+    repoId: "Xenova/segformer_b0_clothes",
+    fileName: "segformer-b0-clothes-quantized.onnx",
+    bundled: false,
+    downloadUrl:
+      "https://huggingface.co/Xenova/segformer_b0_clothes/resolve/main/onnx/model_quantized.onnx",
+    sizeLabel: "4.4 MB",
+    minExpectedBytes: 3_500_000,
+    inputSize: 512,
+    mean: [0.485, 0.456, 0.406],
+    std: [0.229, 0.224, 0.225],
+    description:
+      "Ultra-lightweight 4.4 MB Hugging Face human-parsing model. Segments face, hair, and upper clothing so formal attire fits cleanly without altering your face.",
+  },
+  {
+    id: "segformer-b2-clothes",
+    name: "SegFormer-B2 Clothes (Quantized)",
+    shortName: "SegFormer-B2 Studio",
+    badge: "Hugging Face · 28 MB",
+    repoId: "Xenova/segformer_b2_clothes",
+    fileName: "segformer-b2-clothes-quantized.onnx",
+    bundled: false,
+    downloadUrl:
+      "https://huggingface.co/Xenova/segformer_b2_clothes/resolve/main/onnx/model_quantized.onnx",
+    sizeLabel: "28 MB",
+    minExpectedBytes: 20_000_000,
+    inputSize: 512,
+    mean: [0.485, 0.456, 0.406],
+    std: [0.229, 0.224, 0.225],
+    description:
+      "Higher-precision 28 MB Hugging Face SegFormer-B2 clothes parser for complex collars, scarves, and shoulder contours.",
+  },
+];
+
 export const DEFAULT_MODEL_ID: BgModelId = "rmbg-1.4-quantized";
+export const DEFAULT_ATTIRE_MODEL_ID: AttireModelId = "segformer-b0-clothes";
 
 export function getModelSpec(id: BgModelId): BgModelSpec {
   return BUNDLED_MODELS.find((m) => m.id === id) ?? BUNDLED_MODELS[0];
+}
+
+export function getAttireModelSpec(id: AttireModelId): AttireModelSpec {
+  return ATTIRE_MODELS.find((m) => m.id === id) ?? ATTIRE_MODELS[0];
+}
+
+export function getAnyModelSpec(id: AnyModelId): AnyModelSpec {
+  return (
+    BUNDLED_MODELS.find((m) => m.id === id) ??
+    ATTIRE_MODELS.find((m) => m.id === id) ??
+    BUNDLED_MODELS[0]
+  );
 }
