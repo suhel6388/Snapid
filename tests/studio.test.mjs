@@ -113,3 +113,18 @@ test("retouch adjustments include skinSmoothness, sharpness, and tonal controls"
     assert.match(procSrc, new RegExp(`\\b${field}\\b`), `Missing adjustment field: ${field}`);
   }
 });
+
+test("Snapid brand assets exist in public, app icon, and static export out/", () => {
+  for (const rel of [
+    ["public", "brand-mark.png"],
+    ["public", "brand-banner.png"],
+    ["src", "app", "icon.png"],
+    ["out", "brand-mark.png"],
+    ["out", "brand-banner.png"],
+  ]) {
+    const full = path.join(root, ...rel);
+    assert.equal(fs.existsSync(full), true, `Missing brand asset: ${rel.join("/")}`);
+    const stat = fs.statSync(full);
+    assert.ok(stat.size > 1024 && stat.size < 512_000, `Unexpected size for ${rel.join("/")}: ${stat.size}`);
+  }
+});
