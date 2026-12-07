@@ -43,6 +43,7 @@ const EditorCanvas = dynamic(() => import("./EditorCanvas"), {
 
 export default function StudioShell() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const clothInputRef = useRef<HTMLInputElement>(null);
   const [runtimeInfo, setRuntimeInfo] = useState<AppRuntimeInfo>({
     isTauri: false,
     appName: "Passport Photo Studio",
@@ -53,41 +54,59 @@ export default function StudioShell() {
 
   const viewMode = useStudioStore((s) => s.viewMode);
   const setPhoto = useStudioStore((s) => s.setPhoto);
+  const setCustomClothPhoto = useStudioStore((s) => s.setCustomClothPhoto);
   const setExportSettings = useStudioStore((s) => s.setExportSettings);
 
   useEffect(() => {
     getRuntimeInfo().then(setRuntimeInfo);
   }, []);
 
-  const handleOpenFile = useCallback(async () => {
-    try {
-      if (isTauriEnvironment()) {
-        const picked = await openPhotoNative();
-        if (!picked) return;
-        const loaded = await loadImageFromBytes(
-          picked.bytes,
-          picked.fileName,
-          picked.mimeType
-        );
-        setPhoto(loaded);
-      } else {
-        fileInputRef.current?.click();
+  const pickImageFile = useCallback(
+    async (
+      onLoaded: (loaded: Awaited<ReturnType<typeof loadImageFromBlob>>) => void,
+      browserRef: React.RefObject<HTMLInputElement | null>
+    ) => {
+      try {
+        if (isTauriEnvironment()) {
+          const picked = await openPhotoNative();
+          if (!picked) return;
+          const loaded = await loadImageFromBytes(
+            picked.bytes,
+            picked.fileName,
+            picked.mimeType
+          );
+          onLoaded(loaded);
+        } else {
+          browserRef.current?.click();
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to open photo.";
+        setExportSettings({ statusMessage: msg });
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to open photo.";
-      setExportSettings({ statusMessage: msg });
-    }
-  }, [setPhoto, setExportSettings]);
+    },
+    [setExportSettings]
+  );
 
-  const handleBrowserFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
+  const handleOpenFile = useCallback(
+    () => pickImageFile(setPhoto, fileInputRef),
+    [pickImageFile, setPhoto]
+  );
+
+  const handleOpenClothFile = useCallback(
+    () => pickImageFile(setCustomClothPhoto, clothInputRef),
+    [pickImageFile, setCustomClothPhoto]
+  );
+
+  const handleBrowserInput = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    onLoaded: (loaded: Awaited<ReturnType<typeof loadImageFromBlob>>) => void
   ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     try {
       const loaded = await loadImageFromBlob(file, file.name);
-      setPhoto(loaded);
+      onLoaded(loaded);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to open photo.";
       setExportSettings({ statusMessage: msg });
@@ -112,6 +131,7 @@ export default function StudioShell() {
         adjustments: state.adjustments,
         attire: state.attireSettings,
         attireSegmentation: state.attireSegmentation,
+        customGarment: state.extractedGarment,
       });
 
       single = renderSinglePassportCanvas({
@@ -187,6 +207,7 @@ export default function StudioShell() {
         adjustments: state.adjustments,
         attire: state.attireSettings,
         attireSegmentation: state.attireSegmentation,
+        customGarment: state.extractedGarment,
       });
 
       single = renderSinglePassportCanvas({
@@ -431,12 +452,19 @@ export default function StudioShell() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#090a0e] text-zinc-100">
-      {/* Hidden browser file picker fallback */}
+      {/* Hidden browser file picker fallbacks */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/bmp"
-        onChange={handleBrowserFileChange}
+        onChange={(e) => handleBrowserInput(e, setPhoto)}
+        className="hidden"
+      />
+      <input
+        ref={clothInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/bmp"
+        onChange={(e) => handleBrowserInput(e, setCustomClothPhoto)}
         className="hidden"
       />
 
@@ -456,6 +484,8 @@ export default function StudioShell() {
         )}
 
         <RightInspector
+          onOpenSubjectFile={handleOpenFile}
+          onOpenClothFile={handleOpenClothFile}
           onExportSingle={handleExportSingle}
           onExportSheet={handleExportSheet}
           onPickOutputFolder={handlePickOutputFolder}
