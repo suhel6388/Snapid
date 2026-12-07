@@ -11,7 +11,7 @@ const SHORTCUTS = [
   { keys: "Ctrl / Cmd + Shift + E", action: "Export 4×6 / A4 print sheet" },
   { keys: "Ctrl / Cmd + Z", action: "Undo mask refinement stroke" },
   { keys: "Ctrl / Cmd + Shift + Z", action: "Redo mask refinement stroke" },
-  { keys: "V / B / E / R / A", action: "Switch Crop / AI BG / Erase / Restore / Adjust" },
+  { keys: "V / B / E / R / C / A", action: "Switch Crop / AI BG / Erase / Restore / Cloth / Adjust" },
   { keys: "G", action: "Toggle passport alignment guides" },
   { keys: "Scroll Wheel", action: "Zoom photograph in/out" },
   { keys: "Ctrl / Cmd + Wheel", action: "Zoom canvas viewport" },
