@@ -1,10 +1,14 @@
 "use client";
 
-import { type BgModelId, type BgModelSpec, getModelSpec } from "./models";
+import {
+  type AnyModelId,
+  type AnyModelSpec,
+  getAnyModelSpec,
+} from "./models";
 import { isTauriEnvironment } from "./tauri-bridge";
 
 export interface ModelDownloadProgressEvent {
-  modelId: BgModelId;
+  modelId: AnyModelId;
   downloadedBytes: number;
   totalBytes: number | null;
   percent: number;
@@ -118,7 +122,7 @@ export async function getOptionalModelSizes(): Promise<Record<string, number>> {
   });
 }
 
-export async function loadModelBuffer(spec: BgModelSpec): Promise<ArrayBuffer> {
+export async function loadModelBuffer(spec: AnyModelSpec): Promise<ArrayBuffer> {
   if (spec.bundled) {
     const response = await fetch(spec.publicPath, { cache: "force-cache" });
     if (!response.ok) {
@@ -158,10 +162,10 @@ export async function loadModelBuffer(spec: BgModelSpec): Promise<ArrayBuffer> {
 }
 
 export async function downloadOptionalModelToLocal(
-  modelId: BgModelId,
+  modelId: AnyModelId,
   onProgress?: (p: ModelDownloadProgressEvent) => void
 ): Promise<number> {
-  const spec = getModelSpec(modelId);
+  const spec = getAnyModelSpec(modelId);
   if (spec.bundled || !spec.downloadUrl) {
     return spec.minExpectedBytes;
   }
@@ -246,9 +250,9 @@ export async function downloadOptionalModelToLocal(
 }
 
 export async function removeOptionalModelFromLocal(
-  modelId: BgModelId
+  modelId: AnyModelId
 ): Promise<void> {
-  const spec = getModelSpec(modelId);
+  const spec = getAnyModelSpec(modelId);
   if (spec.bundled) return;
 
   if (isTauriEnvironment()) {
