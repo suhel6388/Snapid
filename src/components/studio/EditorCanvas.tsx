@@ -8,11 +8,11 @@ import React, {
   useRef,
   useState,
 } from "react";
+import NextImage from "next/image";
 import { Stage, Layer, Rect, Image as KonvaImage, Group, Line, Ellipse, Text, Circle } from "react-konva";
 import type Konva from "konva";
 import {
   FolderOpen,
-  ImagePlus,
   Loader2,
   ShieldCheck,
   Sparkles,
@@ -359,8 +359,15 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
                 : "border-zinc-800 bg-zinc-900/60"
             }`}
           >
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
-              <ImagePlus className="h-7 w-7" />
+            <div className="mx-auto mb-5 w-44 overflow-hidden rounded-xl border border-zinc-800/90 bg-[#121212] p-2.5 shadow-lg">
+              <NextImage
+                src="/brand-banner.png"
+                alt="Snapid Logo"
+                width={200}
+                height={127}
+                priority
+                className="h-auto w-full rounded-lg object-contain"
+              />
             </div>
             <h2 className="text-base font-semibold text-zinc-100">
               Open a Portrait Photograph
