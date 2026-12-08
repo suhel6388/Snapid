@@ -204,12 +204,12 @@ export default function WorkflowAnimation() {
 
         <HorizontalConnector
           id="upload-to-process"
-          color="#ea580c"
-          glowColor="#ea580c"
+          color="#0ea5e9"
+          glowColor="#0ea5e9"
           curveDir="up"
           isActive={stage === 0 || stage === 1}
         />
-        <VerticalConnector color="#ea580c" isActive={stage === 0 || stage === 1} />
+        <VerticalConnector color="#0ea5e9" isActive={stage === 0 || stage === 1} />
 
         <div
           onClick={() => handleSelectStage(1)}
@@ -226,12 +226,12 @@ export default function WorkflowAnimation() {
 
         <HorizontalConnector
           id="process-to-export"
-          color="#2563eb"
-          glowColor="#2563eb"
+          color="#0284c7"
+          glowColor="#0284c7"
           curveDir="down"
           isActive={stage === 1 || stage === 2}
         />
-        <VerticalConnector color="#2563eb" isActive={stage === 1 || stage === 2} />
+        <VerticalConnector color="#0284c7" isActive={stage === 1 || stage === 2} />
 
         <div
           onClick={() => handleSelectStage(2)}
