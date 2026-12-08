@@ -1,5 +1,6 @@
 import React from "react";
 import Image from "next/image";
+import MotionReveal from "./MotionReveal";
 
 const STEPS = [
   {
@@ -36,34 +37,36 @@ export default function HowItWorks() {
       }}
     >
       <div className="landing-container">
-        <div className="max-w-2xl">
-          <h2
-            id="how-heading"
-            className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-            style={{ color: "var(--land-ink)" }}
-          >
-            From raw portrait to print-ready sheet in three steps.
-          </h2>
-          <p
-            className="mt-3 text-base leading-relaxed"
-            style={{ color: "var(--land-ink-muted)" }}
-          >
-            Every step runs locally in the desktop studio with full manual
-            control when you need it.
-          </p>
-        </div>
+        <MotionReveal>
+          <div className="max-w-2xl">
+            <h2
+              id="how-heading"
+              className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
+              style={{ color: "var(--land-ink)" }}
+            >
+              From raw portrait to print-ready sheet in three steps.
+            </h2>
+            <p
+              className="mt-3 text-base leading-relaxed"
+              style={{ color: "var(--land-ink-muted)" }}
+            >
+              Every step runs locally in the desktop studio with full manual
+              control when you need it.
+            </p>
+          </div>
+        </MotionReveal>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))]">
-          {STEPS.map((step) => (
-            <article
-              key={step.number}
-              className="flex flex-col rounded-2xl border p-5"
-              style={{
-                backgroundColor: "var(--land-surface)",
-                borderColor: "var(--land-border)",
-                boxShadow: "var(--land-shadow-sm)",
-              }}
-            >
+          {STEPS.map((step, idx) => (
+            <MotionReveal key={step.number} delayMs={idx * 90}>
+              <article
+                className="snapid-card-hover flex h-full flex-col rounded-2xl border p-5"
+                style={{
+                  backgroundColor: "var(--land-surface)",
+                  borderColor: "var(--land-border)",
+                  boxShadow: "var(--land-shadow-sm)",
+                }}
+              >
               {/* Visual Preview */}
               <div
                 className="relative mb-5 aspect-[16/10] w-full overflow-hidden rounded-xl border"
@@ -199,7 +202,8 @@ export default function HowItWorks() {
               >
                 {step.description}
               </p>
-            </article>
+              </article>
+            </MotionReveal>
           ))}
         </div>
       </div>
