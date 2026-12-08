@@ -58,7 +58,7 @@ export default function ProcessingCard({ isActive = false }: { isActive?: boolea
       >
         {/* Clean isolated portrait */}
         <Image
-          src="/images/snapid-portrait.webp"
+          src="/images/passport.png"
           alt="Isolated portrait on clean passport background"
           fill
           sizes="(max-width: 768px) 300px, 280px"
@@ -66,11 +66,11 @@ export default function ProcessingCard({ isActive = false }: { isActive?: boolea
           className="object-cover"
         />
 
-        {/* Original red-backdrop layer cycling smoothly out to reveal clean background */}
+        {/* Original backdrop layer cycling smoothly out to reveal clean background */}
         <div className="animate-snapid-bg-cycle pointer-events-none absolute inset-0">
           <Image
-            src="/images/snapid-original-photo.webp"
-            alt="Original red background transitioning to white"
+            src="/images/raw.jpg"
+            alt="Original uploaded photo transitioning to clean passport background"
             fill
             sizes="(max-width: 768px) 300px, 280px"
             priority
