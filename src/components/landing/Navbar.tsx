@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Download, Menu, X } from "lucide-react";
@@ -15,13 +15,28 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <header
       className="sticky top-0 z-50 border-b backdrop-blur-md"
       style={{
-        backgroundColor: "rgba(250, 250, 248, 0.9)",
-        borderColor: "var(--land-border)",
+        backgroundColor: scrolled
+          ? "rgba(250, 250, 248, 0.96)"
+          : "rgba(250, 250, 248, 0.86)",
+        borderColor: scrolled ? "var(--land-border-strong)" : "var(--land-border)",
+        boxShadow: scrolled ? "var(--land-shadow-sm)" : "none",
+        transition:
+          "background-color 280ms var(--land-ease-spring), border-color 280ms var(--land-ease-spring), box-shadow 280ms var(--land-ease-spring)",
       }}
     >
       <div className="landing-container flex h-16 items-center justify-between gap-4">
@@ -123,7 +138,7 @@ export default function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
-          className="border-t px-5 py-4 md:hidden"
+          className="animate-snapid-enter border-t px-5 py-4 md:hidden"
           style={{
             backgroundColor: "var(--land-surface)",
             borderColor: "var(--land-border)",
