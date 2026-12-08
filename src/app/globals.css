@@ -1,33 +1,33 @@
-/* hallmark: v2.0.0 · genre: modern-minimal · signature: 3-step connected offline portrait pipeline · container: 1200px */
-/* critique: warm off-white paper canvas, deep charcoal ink, electric cobalt + warm orange workflow connectors, zero purple gradients, zero nested cards */
+/* hallmark: v2.0.0 · theme: inDose (by request) · genre: modern-minimal · signature: 3-step connected offline portrait pipeline · container: 1200px */
+/* critique: clinic-clean pale blue canvas (#f4f8fc), sterile white surfaces (#ffffff), deep slate-navy ink (#0f172a), clinical cerulean accent (#0284c7), icy hairline borders (#dbe7f3), zero purple gradients, zero nested cards */
 @import "tailwindcss";
 
 :root {
-  --land-bg: #fafaf8;
+  --land-bg: #f4f8fc;
   --land-surface: #ffffff;
-  --land-surface-muted: #f4f4f1;
-  --land-ink: #141519;
-  --land-ink-muted: #525560;
-  --land-ink-subtle: #717582;
-  --land-border: #e4e4e0;
-  --land-border-strong: #d0d1cb;
-  --land-accent: #2563eb;
-  --land-accent-hover: #1d4ed8;
-  --land-accent-soft: #eff6ff;
-  --land-signal: #ea580c;
-  --land-signal-soft: #fff7ed;
-  --land-success: #15803d;
-  --land-success-soft: #f0fdf4;
-  --land-dark-bg: #111318;
-  --land-dark-surface: #181b22;
-  --land-dark-ink: #f4f4f6;
-  --land-dark-muted: #a1a6b3;
-  --land-dark-border: #272b36;
+  --land-surface-muted: #eaf2fa;
+  --land-ink: #0f172a;
+  --land-ink-muted: #475569;
+  --land-ink-subtle: #64748b;
+  --land-border: #dbe7f3;
+  --land-border-strong: #bfd4ea;
+  --land-accent: #0284c7;
+  --land-accent-hover: #0369a1;
+  --land-accent-soft: #e0f2fe;
+  --land-signal: #0ea5e9;
+  --land-signal-soft: #f0f9ff;
+  --land-success: #0d9488;
+  --land-success-soft: #f0fdfa;
+  --land-dark-bg: #0b1623;
+  --land-dark-surface: #112134;
+  --land-dark-ink: #f0f7ff;
+  --land-dark-muted: #9ab3cc;
+  --land-dark-border: #1e354d;
   --land-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   --land-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --land-shadow-sm: 0 1px 2px rgba(20, 21, 25, 0.04);
-  --land-shadow-md: 0 8px 24px -6px rgba(20, 21, 25, 0.08), 0 2px 6px -1px rgba(20, 21, 25, 0.04);
-  --land-shadow-lg: 0 20px 48px -12px rgba(20, 21, 25, 0.12), 0 4px 12px -2px rgba(20, 21, 25, 0.05);
+  --land-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --land-shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(2, 132, 199, 0.05);
+  --land-shadow-lg: 0 20px 48px -12px rgba(15, 23, 42, 0.10), 0 4px 12px -2px rgba(2, 132, 199, 0.08);
   --land-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --land-ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -43,6 +43,7 @@ body {
 
 .landing-root {
   background-color: var(--land-bg);
+  background-image: radial-gradient(ellipse 85% 42% at 50% 0%, rgba(224, 242, 254, 0.72), transparent 70%);
   color: var(--land-ink);
 }
 
