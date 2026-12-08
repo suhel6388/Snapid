@@ -16,7 +16,7 @@ Download prebuilt installers directly from the latest **[Build & Package Run](ht
 | **Linux (Debian/Ubuntu)** | `Passport Photo Studio_1.0.0_amd64.deb` | 188 MB | `edbe813796b731f66d53712c1356487c4c8eafae56ae2b95f84ae77dda0e7a2e` | [Download Linux](https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16046556273) |
 | **macOS (Universal Apple Silicon + Intel)** | `Passport Photo Studio_1.0.0_universal.dmg` | 221 MB | `213831e8efd0b3186b92f682d673960080be05516ed7fbd23e458fcf3633651c` | [Download macOS](https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16046462823) |
 | **Windows (NSIS Installer)** | `Passport Photo Studio_1.0.0_x64-setup.exe` | 54.04 MB | `1340c4f55e84230d531b8ffaf93bb9e600d27a46c5a924ef2d2bad44a0d941db` | [Download Windows](https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16045553647) |
-| **Windows (MSI Installer)** | `Passport Photo Studio_1.0.0_x64_en-US.msi` | 55.14 MB | `cac30848b89b23fbfc087d65cd3cd1bdf7198d5b3589c8118b53ed59484adf30` | [Download Windows](https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16045553647) |
+| **Windows (MSI Installer)** | `Passport Photo Studio_1.0.0_x64_en-US.msi` | 109.10 MB | `cac30848b89b23fbfc087d65cd3cd1bdf7198d5b3589c8118b53ed59484adf30` | [Download Windows](https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16045553647) |
 
 ### Quick Install & Checksum Verification
 - **Linux AppImage:**
