@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import MotionReveal from "./MotionReveal";
 
 const FAQS = [
   {
@@ -52,22 +53,24 @@ export default function FAQSection() {
       }}
     >
       <div className="landing-container">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2
-            id="faq-heading"
-            className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-            style={{ color: "var(--land-ink)" }}
-          >
-            Frequently asked questions
-          </h2>
-          <p
-            className="mt-3 text-base leading-relaxed"
-            style={{ color: "var(--land-ink-muted)" }}
-          >
-            Everything you need to know about offline processing, templates, and
-            printing.
-          </p>
-        </div>
+        <MotionReveal>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="faq-heading"
+              className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
+              style={{ color: "var(--land-ink)" }}
+            >
+              Frequently asked questions
+            </h2>
+            <p
+              className="mt-3 text-base leading-relaxed"
+              style={{ color: "var(--land-ink-muted)" }}
+            >
+              Everything you need to know about offline processing, templates, and
+              printing.
+            </p>
+          </div>
+        </MotionReveal>
 
         <div className="mx-auto mt-10 max-w-3xl space-y-3">
           {FAQS.map((item, idx) => {
@@ -75,49 +78,57 @@ export default function FAQSection() {
             const panelId = `faq-panel-${idx}`;
             const btnId = `faq-btn-${idx}`;
             return (
-              <div
-                key={item.q}
-                className="rounded-2xl border"
-                style={{
-                  backgroundColor: "var(--land-bg)",
-                  borderColor: "var(--land-border)",
-                }}
-              >
-                <h3>
-                  <button
-                    id={btnId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenIndex(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold sm:text-base cursor-pointer"
-                    style={{ color: "var(--land-ink)" }}
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      className="h-4 w-4 shrink-0 transition-transform duration-200"
+              <MotionReveal key={item.q} delayMs={idx * 45}>
+                <div
+                  className="rounded-2xl border"
+                  style={{
+                    backgroundColor: "var(--land-bg)",
+                    borderColor: isOpen
+                      ? "var(--land-border-strong)"
+                      : "var(--land-border)",
+                    boxShadow: isOpen ? "var(--land-shadow-sm)" : "none",
+                    transition:
+                      "border-color 260ms var(--land-ease-spring), box-shadow 260ms var(--land-ease-spring)",
+                  }}
+                >
+                  <h3>
+                    <button
+                      id={btnId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenIndex(isOpen ? null : idx)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-signal)] sm:text-base"
+                      style={{ color: "var(--land-ink)" }}
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className="h-4 w-4 shrink-0"
+                        style={{
+                          color: "var(--land-ink-muted)",
+                          transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                          transition:
+                            "transform 280ms var(--land-ease-spring)",
+                        }}
+                      />
+                    </button>
+                  </h3>
+                  {isOpen && (
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={btnId}
+                      className="animate-snapid-enter border-t px-5 py-4 text-sm leading-relaxed"
                       style={{
+                        borderColor: "var(--land-border)",
                         color: "var(--land-ink-muted)",
-                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                       }}
-                    />
-                  </button>
-                </h3>
-                {isOpen && (
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-labelledby={btnId}
-                    className="border-t px-5 py-4 text-sm leading-relaxed"
-                    style={{
-                      borderColor: "var(--land-border)",
-                      color: "var(--land-ink-muted)",
-                    }}
-                  >
-                    {item.a}
-                  </div>
-                )}
-              </div>
+                    >
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              </MotionReveal>
             );
           })}
         </div>
