@@ -142,3 +142,22 @@ test("uploaded cloth extraction and try-on helpers are wired", () => {
   assert.match(storeSrc, /runUploadedClothTryOn/);
   assert.match(storeSrc, /customClothPhoto/);
 });
+
+test("landing page, studio route, and hero portrait assets export cleanly", () => {
+  for (const rel of [
+    ["public", "images", "snapid-original-photo.webp"],
+    ["public", "images", "snapid-portrait.webp"],
+    ["out", "index.html"],
+    ["out", "studio", "index.html"],
+  ]) {
+    const full = path.join(root, ...rel);
+    assert.equal(fs.existsSync(full), true, `Missing landing/studio file: ${rel.join("/")}`);
+  }
+  const downloadSrc = fs.readFileSync(
+    path.join(root, "src", "components", "landing", "DownloadSection.tsx"),
+    "utf8"
+  );
+  assert.match(downloadSrc, /artifacts\/16045553647/);
+  assert.match(downloadSrc, /artifacts\/16046462823/);
+  assert.match(downloadSrc, /artifacts\/16046556273/);
+});
