@@ -145,8 +145,9 @@ test("uploaded cloth extraction and try-on helpers are wired", () => {
 
 test("landing page, studio route, and hero portrait assets export cleanly", () => {
   for (const rel of [
-    ["public", "images", "snapid-original-photo.webp"],
-    ["public", "images", "snapid-portrait.webp"],
+    ["public", "images", "raw.jpg"],
+    ["public", "images", "passport.png"],
+    ["public", "images", "sheet.jpg"],
     ["out", "index.html"],
     ["out", "studio", "index.html"],
   ]) {
