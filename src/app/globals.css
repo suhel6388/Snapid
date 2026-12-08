@@ -28,6 +28,8 @@
   --land-shadow-sm: 0 1px 2px rgba(20, 21, 25, 0.04);
   --land-shadow-md: 0 8px 24px -6px rgba(20, 21, 25, 0.08), 0 2px 6px -1px rgba(20, 21, 25, 0.04);
   --land-shadow-lg: 0 20px 48px -12px rgba(20, 21, 25, 0.12), 0 4px 12px -2px rgba(20, 21, 25, 0.05);
+  --land-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --land-ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html,
@@ -112,6 +114,17 @@ body {
   }
 }
 
+@keyframes snapid-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-snapid-scan {
   animation: snapid-scan 3.4s ease-in-out infinite;
 }
@@ -129,6 +142,55 @@ body {
   animation: snapid-pulse-soft 2.6s ease-in-out infinite;
 }
 
+.animate-snapid-enter {
+  animation: snapid-enter 620ms var(--land-ease-spring) both;
+}
+
+.snapid-delay-1 {
+  animation-delay: 70ms;
+}
+
+.snapid-delay-2 {
+  animation-delay: 140ms;
+}
+
+.snapid-delay-3 {
+  animation-delay: 210ms;
+}
+
+.snapid-delay-4 {
+  animation-delay: 280ms;
+}
+
+.snapid-reveal {
+  transition:
+    opacity 580ms var(--land-ease-spring),
+    transform 620ms var(--land-ease-spring);
+}
+
+.snapid-reveal[data-motion="waiting"] {
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+}
+
+.snapid-reveal[data-motion="visible"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.snapid-card-hover {
+  transition:
+    transform 320ms var(--land-ease-spring),
+    box-shadow 320ms var(--land-ease-spring),
+    border-color 220ms ease;
+}
+
+.snapid-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--land-shadow-md);
+  border-color: var(--land-border-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html,
   body {
@@ -137,8 +199,17 @@ body {
   .animate-snapid-scan,
   .animate-snapid-bg-cycle,
   .animate-snapid-dash,
-  .animate-snapid-pulse {
+  .animate-snapid-pulse,
+  .animate-snapid-enter {
     animation: none !important;
+  }
+  .snapid-reveal,
+  .snapid-card-hover {
+    transition: none !important;
+  }
+  .snapid-reveal[data-motion="waiting"] {
+    opacity: 1;
+    transform: none;
   }
   .animate-snapid-bg-cycle {
     opacity: 0;
