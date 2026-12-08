@@ -1,0 +1,14 @@
+{
+  "name": "landing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Workspace alias for running the Snapid Next.js landing page and studio",
+  "scripts": {
+    "dev": "pnpm --dir ../.. dev",
+    "build": "pnpm --dir ../.. build",
+    "start": "pnpm --dir ../.. start",
+    "lint": "pnpm --dir ../.. lint",
+    "typecheck": "pnpm --dir ../.. typecheck",
+    "test": "pnpm --dir ../.. test"
+  }
+}
