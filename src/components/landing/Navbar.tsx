@@ -31,8 +31,8 @@ export default function Navbar() {
       className="sticky top-0 z-50 border-b backdrop-blur-md"
       style={{
         backgroundColor: scrolled
-          ? "rgba(250, 250, 248, 0.96)"
-          : "rgba(250, 250, 248, 0.86)",
+          ? "rgba(244, 248, 252, 0.96)"
+          : "rgba(244, 248, 252, 0.86)",
         borderColor: scrolled ? "var(--land-border-strong)" : "var(--land-border)",
         boxShadow: scrolled ? "var(--land-shadow-sm)" : "none",
         transition:
