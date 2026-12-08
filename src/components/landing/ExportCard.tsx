@@ -3,7 +3,6 @@ import Image from "next/image";
 import { Download, Printer } from "lucide-react";
 
 const EXPORT_FORMATS = ["PNG", "JPEG", "PDF"];
-const SHEET_CELLS = [0, 1, 2, 3, 4, 5];
 
 export default function ExportCard() {
   return (
@@ -46,7 +45,7 @@ export default function ExportCard() {
           }}
         >
           <Image
-            src="/images/snapid-portrait.webp"
+            src="/images/passport.png"
             alt="Final passport-size photo on white background"
             fill
             sizes="140px"
@@ -63,22 +62,14 @@ export default function ExportCard() {
             borderColor: "var(--land-border)",
           }}
         >
-          <div className="grid grid-cols-2 gap-1.5 flex-1">
-            {SHEET_CELLS.map((cell) => (
-              <div
-                key={cell}
-                className="relative aspect-[7/9] overflow-hidden rounded-sm border bg-white"
-                style={{ borderColor: "var(--land-border)" }}
-              >
-                <Image
-                  src="/images/snapid-portrait.webp"
-                  alt=""
-                  fill
-                  sizes="60px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
+          <div className="relative flex-1 min-h-[110px] w-full overflow-hidden rounded-lg border bg-white" style={{ borderColor: "var(--land-border)" }}>
+            <Image
+              src="/images/sheet.jpg"
+              alt="4×6 printable passport photo sheet preview"
+              fill
+              sizes="160px"
+              className="object-cover"
+            />
           </div>
           <span
             className="mt-1.5 text-center text-[11px] font-medium"
