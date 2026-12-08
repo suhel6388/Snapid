@@ -56,7 +56,7 @@ export default function PrivacySection() {
                   color: "var(--land-dark-muted)",
                 }}
               >
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                <ShieldCheck className="h-4 w-4 text-teal-400" />
                 <span>Offline-first architecture</span>
               </div>
 
@@ -114,7 +114,7 @@ export default function PrivacySection() {
                       style={{
                         backgroundColor: "var(--land-dark-bg)",
                         borderColor: "var(--land-dark-border)",
-                        color: "#60a5fa",
+                        color: "#38bdf8",
                       }}
                     >
                       <Icon className="h-4 w-4" />
