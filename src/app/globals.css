@@ -1,18 +1,148 @@
+/* hallmark: v2.0.0 · genre: modern-minimal · signature: 3-step connected offline portrait pipeline · container: 1200px */
+/* critique: warm off-white paper canvas, deep charcoal ink, electric cobalt + warm orange workflow connectors, zero purple gradients, zero nested cards */
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  --land-bg: #fafaf8;
+  --land-surface: #ffffff;
+  --land-surface-muted: #f4f4f1;
+  --land-ink: #141519;
+  --land-ink-muted: #525560;
+  --land-ink-subtle: #717582;
+  --land-border: #e4e4e0;
+  --land-border-strong: #d0d1cb;
+  --land-accent: #2563eb;
+  --land-accent-hover: #1d4ed8;
+  --land-accent-soft: #eff6ff;
+  --land-signal: #ea580c;
+  --land-signal-soft: #fff7ed;
+  --land-success: #15803d;
+  --land-success-soft: #f0fdf4;
+  --land-dark-bg: #111318;
+  --land-dark-surface: #181b22;
+  --land-dark-ink: #f4f4f6;
+  --land-dark-muted: #a1a6b3;
+  --land-dark-border: #272b36;
+  --land-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  --land-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --land-shadow-sm: 0 1px 2px rgba(20, 21, 25, 0.04);
+  --land-shadow-md: 0 8px 24px -6px rgba(20, 21, 25, 0.08), 0 2px 6px -1px rgba(20, 21, 25, 0.04);
+  --land-shadow-lg: 0 20px 48px -12px rgba(20, 21, 25, 0.12), 0 4px 12px -2px rgba(20, 21, 25, 0.05);
 }
 
 html,
 body {
-  height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #090a0e;
-  color: #f4f4f5;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-  overflow: hidden;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  font-family: var(--land-font-sans);
+}
+
+.landing-root {
+  background-color: var(--land-bg);
+  color: var(--land-ink);
+}
+
+.landing-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .landing-container {
+    padding-inline: 2rem;
+  }
+}
+
+.landing-focus:focus-visible,
+.landing-root a:focus-visible,
+.landing-root button:focus-visible {
+  outline: 2px solid var(--land-accent);
+  outline-offset: 2px;
+}
+
+/* Hero Workflow Keyframes (transform, opacity, stroke-dashoffset only) */
+@keyframes snapid-scan {
+  0%,
+  100% {
+    transform: translateY(-6%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(106%);
+    opacity: 0.9;
+  }
+}
+
+@keyframes snapid-bg-cycle {
+  0%,
+  28% {
+    opacity: 1;
+  }
+  46%,
+  86% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes snapid-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes snapid-pulse-soft {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-snapid-scan {
+  animation: snapid-scan 3.4s ease-in-out infinite;
+}
+
+.animate-snapid-bg-cycle {
+  animation: snapid-bg-cycle 6.4s ease-in-out infinite;
+}
+
+.animate-snapid-dash {
+  stroke-dasharray: 6 6;
+  animation: snapid-dash-flow 1.4s linear infinite;
+}
+
+.animate-snapid-pulse {
+  animation: snapid-pulse-soft 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+  .animate-snapid-scan,
+  .animate-snapid-bg-cycle,
+  .animate-snapid-dash,
+  .animate-snapid-pulse {
+    animation: none !important;
+  }
+  .animate-snapid-bg-cycle {
+    opacity: 0;
+  }
 }
 
 /* Crisp custom scrollbars for dark studio panels */
