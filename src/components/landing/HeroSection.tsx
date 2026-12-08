@@ -19,7 +19,7 @@ export default function HeroSection() {
         <div className="mx-auto max-w-3xl text-center">
           <h1
             id="hero-heading"
-            className="min-w-0 break-words text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl"
+            className="animate-snapid-enter min-w-0 break-words text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl"
             style={{ color: "var(--land-ink)", lineHeight: 1.08 }}
           >
             Your perfect passport photo.
@@ -29,7 +29,7 @@ export default function HeroSection() {
           </h1>
 
           <p
-            className="mx-auto mt-5 max-w-2xl text-base leading-relaxed sm:text-lg"
+            className="animate-snapid-enter snapid-delay-1 mx-auto mt-5 max-w-2xl text-base leading-relaxed sm:text-lg"
             style={{ color: "var(--land-ink-muted)" }}
           >
             Create professional passport and ID photos right from your desktop.
@@ -38,13 +38,15 @@ export default function HeroSection() {
           </p>
 
           {/* Actions */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="animate-snapid-enter snapid-delay-2 mt-7 flex flex-wrap items-center justify-center gap-3">
             <a
               href="#downloads"
-              className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white transition-transform active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-white hover:-translate-y-0.5 active:scale-[0.98]"
               style={{
                 backgroundColor: "var(--land-accent)",
                 boxShadow: "var(--land-shadow-md)",
+                transition:
+                  "transform 240ms var(--land-ease-spring), box-shadow 240ms var(--land-ease-spring)",
               }}
             >
               <Download className="h-4 w-4" />
@@ -55,12 +57,14 @@ export default function HeroSection() {
               href="https://github.com/suhel6388/Snapid"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-xl border px-5 text-sm font-semibold transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border px-5 text-sm font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
               style={{
                 backgroundColor: "var(--land-surface)",
                 borderColor: "var(--land-border-strong)",
                 color: "var(--land-ink)",
                 boxShadow: "var(--land-shadow-sm)",
+                transition:
+                  "transform 240ms var(--land-ease-spring), border-color 240ms var(--land-ease-spring), box-shadow 240ms var(--land-ease-spring)",
               }}
             >
               <span>Explore on GitHub</span>
@@ -77,7 +81,7 @@ export default function HeroSection() {
           </div>
 
           {/* Trust Indicators */}
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          <ul className="animate-snapid-enter snapid-delay-3 mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             {TRUST_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -98,7 +102,9 @@ export default function HeroSection() {
         </div>
 
         {/* Connected 3-Step Animated Workflow */}
-        <WorkflowAnimation />
+        <div className="animate-snapid-enter snapid-delay-4">
+          <WorkflowAnimation />
+        </div>
       </div>
     </section>
   );
