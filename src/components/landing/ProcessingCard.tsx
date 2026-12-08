@@ -1,15 +1,30 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Image from "next/image";
 import { CheckCircle2, Crop, ScanFace, Sparkles } from "lucide-react";
 
-export default function ProcessingCard() {
+const BG_SWATCHES = [
+  { id: "white", label: "White", color: "#ffffff" },
+  { id: "blue", label: "Passport Blue", color: "#dbeafe" },
+  { id: "grey", label: "Studio Grey", color: "#f1f5f9" },
+];
+
+export default function ProcessingCard({ isActive = false }: { isActive?: boolean }) {
+  const [selectedBg, setSelectedBg] = useState("#ffffff");
+
   return (
     <div
       className="relative flex flex-col rounded-3xl border p-5"
       style={{
         backgroundColor: "var(--land-surface)",
-        borderColor: "var(--land-border-strong)",
-        boxShadow: "var(--land-shadow-lg)",
+        borderColor: isActive ? "var(--land-accent)" : "var(--land-border-strong)",
+        boxShadow: isActive
+          ? "0 24px 56px -14px rgba(37, 99, 235, 0.18), 0 8px 20px -4px rgba(20, 21, 25, 0.08)"
+          : "var(--land-shadow-lg)",
+        transform: isActive ? "translateY(-4px) scale(1.015)" : "translateY(0) scale(1)",
+        transition:
+          "transform 420ms var(--land-ease-spring), box-shadow 420ms var(--land-ease-spring), border-color 280ms ease",
       }}
     >
       {/* Card Header */}
@@ -36,22 +51,23 @@ export default function ProcessingCard() {
       <div
         className="relative aspect-[7/9] w-full overflow-hidden rounded-2xl border"
         style={{
-          backgroundColor: "var(--land-surface)",
+          backgroundColor: selectedBg,
           borderColor: "var(--land-border)",
+          transition: "background-color 320ms var(--land-ease-spring)",
         }}
       >
-        {/* Clean white-backdrop isolated portrait (always underneath) */}
+        {/* Clean isolated portrait */}
         <Image
           src="/images/snapid-portrait.webp"
-          alt="Isolated portrait on clean white passport background"
+          alt="Isolated portrait on clean passport background"
           fill
           sizes="(max-width: 768px) 300px, 280px"
           priority
           className="object-cover"
         />
 
-        {/* Original red-backdrop layer cycling smoothly out to reveal white BG */}
-        <div className="animate-snapid-bg-cycle absolute inset-0">
+        {/* Original red-backdrop layer cycling smoothly out to reveal clean background */}
+        <div className="animate-snapid-bg-cycle pointer-events-none absolute inset-0">
           <Image
             src="/images/snapid-original-photo.webp"
             alt="Original red background transitioning to white"
@@ -68,7 +84,6 @@ export default function ProcessingCard() {
           viewBox="0 0 280 360"
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
-          {/* Center vertical axis */}
           <line
             x1="140"
             y1="16"
@@ -79,7 +94,6 @@ export default function ProcessingCard() {
             strokeWidth="1"
             strokeDasharray="4 4"
           />
-          {/* Crown guide */}
           <line
             x1="28"
             y1="66"
@@ -90,7 +104,6 @@ export default function ProcessingCard() {
             strokeWidth="1"
             strokeDasharray="3 3"
           />
-          {/* Eye line guide */}
           <line
             x1="28"
             y1="144"
@@ -101,7 +114,6 @@ export default function ProcessingCard() {
             strokeWidth="1"
             strokeDasharray="4 3"
           />
-          {/* Chin guide */}
           <line
             x1="28"
             y1="214"
@@ -116,7 +128,7 @@ export default function ProcessingCard() {
 
         {/* Floating Feature Labels */}
         <div
-          className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
+          className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
           style={{
             backgroundColor: "rgba(255, 255, 255, 0.94)",
             borderColor: "var(--land-border)",
@@ -128,7 +140,7 @@ export default function ProcessingCard() {
         </div>
 
         <div
-          className="absolute top-1/2 right-2.5 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
+          className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
           style={{
             backgroundColor: "rgba(255, 255, 255, 0.94)",
             borderColor: "var(--land-border)",
@@ -140,7 +152,7 @@ export default function ProcessingCard() {
         </div>
 
         <div
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
+          className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm"
           style={{
             backgroundColor: "rgba(255, 255, 255, 0.94)",
             borderColor: "var(--land-border)",
@@ -152,24 +164,41 @@ export default function ProcessingCard() {
         </div>
       </div>
 
-      {/* Subtle Success Footer */}
+      {/* Interactive Backdrop Switcher + Status */}
       <div className="mt-3.5 flex items-center justify-between gap-2 pt-0.5">
         <span
           className="inline-flex items-center gap-1.5 text-xs font-medium"
           style={{ color: "var(--land-success)" }}
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          <span>Biometric guides aligned</span>
+          <span>35 × 45 mm</span>
         </span>
-        <span
-          className="text-xs tabular-nums"
-          style={{
-            fontFamily: "var(--land-font-mono)",
-            color: "var(--land-ink-muted)",
-          }}
-        >
-          35 × 45 mm
-        </span>
+
+        <div className="flex items-center gap-1.5" role="group" aria-label="Preview background color">
+          {BG_SWATCHES.map((swatch) => {
+            const active = selectedBg === swatch.color;
+            return (
+              <button
+                key={swatch.id}
+                type="button"
+                title={swatch.label}
+                aria-label={`Set preview background to ${swatch.label}`}
+                aria-pressed={active}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBg(swatch.color);
+                }}
+                className="h-5 w-5 rounded-full border cursor-pointer"
+                style={{
+                  backgroundColor: swatch.color,
+                  borderColor: active ? "var(--land-accent)" : "var(--land-border-strong)",
+                  transform: active ? "scale(1.15)" : "scale(1)",
+                  transition: "transform 220ms var(--land-ease-spring), border-color 180ms ease",
+                }}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );
