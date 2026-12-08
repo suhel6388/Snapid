@@ -27,12 +27,26 @@ for (const file of files) {
   const srcStat = fs.statSync(src);
   if (fs.existsSync(dst)) {
     const dstStat = fs.statSync(dst);
-    if (dstStat.size === srcStat.size && dstStat.mtimeMs >= srcStat.mtimeMs) {
+    if (dstStat.size === srcStat.size) {
       continue;
     }
+    try {
+      fs.unlinkSync(dst);
+    } catch {
+      // Ignore unlink errors; copyFileSync below will attempt overwrite
+    }
   }
-  fs.copyFileSync(src, dst);
-  copied++;
+  try {
+    fs.copyFileSync(src, dst);
+    copied++;
+  } catch (err) {
+    const code = err && typeof err === "object" && "code" in err ? err.code : "";
+    if ((code === "EACCES" || code === "EPERM") && fs.existsSync(dst)) {
+      console.warn(`[copy-ort-assets] Keeping existing ${file} (${code}).`);
+      continue;
+    }
+    throw err;
+  }
 }
 
 console.log(`[copy-ort-assets] Synced ${files.length} ONNX Runtime assets (${copied} updated) -> public/ort/`);
