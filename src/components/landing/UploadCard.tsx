@@ -40,8 +40,8 @@ export default function UploadCard() {
         style={{ backgroundColor: "var(--land-surface-muted)" }}
       >
         <Image
-          src="/images/snapid-original-photo.webp"
-          alt="Original uploaded portrait with red studio background"
+          src="/images/raw.jpg"
+          alt="Original uploaded raw portrait photo"
           fill
           sizes="(max-width: 768px) 260px, 240px"
           priority
@@ -54,7 +54,7 @@ export default function UploadCard() {
           className="animate-snapid-scan pointer-events-none absolute inset-x-0 top-0 h-0.5"
           style={{
             backgroundColor: "var(--land-signal)",
-            boxShadow: "0 0 12px 2px rgba(234, 88, 12, 0.45)",
+            boxShadow: "0 0 12px 2px rgba(14, 165, 233, 0.45)",
           }}
         />
       </div>
@@ -68,7 +68,7 @@ export default function UploadCard() {
             color: "var(--land-ink-muted)",
           }}
         >
-          portrait_raw.jpg
+          raw.jpg
         </span>
 
         <div
