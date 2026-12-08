@@ -1,5 +1,6 @@
 import React from "react";
 import { Download, ExternalLink, Info } from "lucide-react";
+import MotionReveal from "./MotionReveal";
 
 const WINDOWS_ARTIFACT_URL =
   "https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16045553647";
@@ -44,34 +45,37 @@ export default function DownloadSection() {
       }}
     >
       <div className="landing-container">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2
-            id="downloads-heading"
-            className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-            style={{ color: "var(--land-ink)" }}
-          >
-            Ready to create your perfect photo?
-          </h2>
-          <p
-            className="mt-3 text-base leading-relaxed"
-            style={{ color: "var(--land-ink-muted)" }}
-          >
-            Get Snapid for your operating system. Free, open source, and ready
-            to use.
-          </p>
-        </div>
+        <MotionReveal>
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="downloads-heading"
+              className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
+              style={{ color: "var(--land-ink)" }}
+            >
+              Ready to create your perfect photo?
+            </h2>
+            <p
+              className="mt-3 text-base leading-relaxed"
+              style={{ color: "var(--land-ink-muted)" }}
+            >
+              Get Snapid for your operating system. Free, open source, and ready
+              to use.
+            </p>
+          </div>
+        </MotionReveal>
 
         {/* 3 Platform Cards */}
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))]">
           {/* Windows */}
-          <article
-            className="flex flex-col justify-between rounded-2xl border p-6"
-            style={{
-              backgroundColor: "var(--land-bg)",
-              borderColor: "var(--land-border)",
-              boxShadow: "var(--land-shadow-sm)",
-            }}
-          >
+          <MotionReveal delayMs={0}>
+            <article
+              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              style={{
+                backgroundColor: "var(--land-bg)",
+                borderColor: "var(--land-border)",
+                boxShadow: "var(--land-shadow-sm)",
+              }}
+            >
             <div>
               <div className="flex items-center justify-between">
                 <div
@@ -145,17 +149,19 @@ export default function DownloadSection() {
                 <span>Download .msi</span>
               </a>
             </div>
-          </article>
+            </article>
+          </MotionReveal>
 
           {/* macOS */}
-          <article
-            className="flex flex-col justify-between rounded-2xl border p-6"
-            style={{
-              backgroundColor: "var(--land-bg)",
-              borderColor: "var(--land-border)",
-              boxShadow: "var(--land-shadow-sm)",
-            }}
-          >
+          <MotionReveal delayMs={90}>
+            <article
+              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              style={{
+                backgroundColor: "var(--land-bg)",
+                borderColor: "var(--land-border)",
+                boxShadow: "var(--land-shadow-sm)",
+              }}
+            >
             <div>
               <div className="flex items-center justify-between">
                 <div
@@ -215,17 +221,19 @@ export default function DownloadSection() {
                 <span>Download Universal .dmg</span>
               </a>
             </div>
-          </article>
+            </article>
+          </MotionReveal>
 
           {/* Linux */}
-          <article
-            className="flex flex-col justify-between rounded-2xl border p-6"
-            style={{
-              backgroundColor: "var(--land-bg)",
-              borderColor: "var(--land-border)",
-              boxShadow: "var(--land-shadow-sm)",
-            }}
-          >
+          <MotionReveal delayMs={180}>
+            <article
+              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              style={{
+                backgroundColor: "var(--land-bg)",
+                borderColor: "var(--land-border)",
+                boxShadow: "var(--land-shadow-sm)",
+              }}
+            >
             <div>
               <div className="flex items-center justify-between">
                 <div
@@ -299,37 +307,40 @@ export default function DownloadSection() {
                 <span>.deb Package</span>
               </a>
             </div>
-          </article>
+            </article>
+          </MotionReveal>
         </div>
 
         {/* Artifact sign-in note + GitHub Releases secondary link */}
-        <div
-          className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center"
-          style={{
-            backgroundColor: "var(--land-surface-muted)",
-            borderColor: "var(--land-border)",
-          }}
-        >
-          <div className="flex items-start gap-2.5 text-xs leading-relaxed sm:items-center" style={{ color: "var(--land-ink-muted)" }}>
-            <Info className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" style={{ color: "var(--land-accent)" }} />
-            <span>
-              These links point to verified GitHub Actions release build
-              artifacts. GitHub may ask you to sign in before downloading
-              workflow artifacts.
-            </span>
-          </div>
-
-          <a
-            href="https://github.com/suhel6388/Snapid/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4"
-            style={{ color: "var(--land-accent)" }}
+        <MotionReveal delayMs={240}>
+          <div
+            className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center"
+            style={{
+              backgroundColor: "var(--land-surface-muted)",
+              borderColor: "var(--land-border)",
+            }}
           >
-            <span>View GitHub Releases</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
+            <div className="flex items-start gap-2.5 text-xs leading-relaxed sm:items-center" style={{ color: "var(--land-ink-muted)" }}>
+              <Info className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" style={{ color: "var(--land-accent)" }} />
+              <span>
+                These links point to verified GitHub Actions release build
+                artifacts. GitHub may ask you to sign in before downloading
+                workflow artifacts.
+              </span>
+            </div>
+
+            <a
+              href="https://github.com/suhel6388/Snapid/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4"
+              style={{ color: "var(--land-accent)" }}
+            >
+              <span>View GitHub Releases</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </MotionReveal>
       </div>
     </section>
   );
