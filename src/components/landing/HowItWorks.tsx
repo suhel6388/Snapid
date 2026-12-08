@@ -79,7 +79,7 @@ export default function HowItWorks() {
                   <div className="flex h-full items-center justify-center gap-4 px-5">
                     <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg border border-black/10">
                       <Image
-                        src="/images/snapid-original-photo.webp"
+                        src="/images/raw.jpg"
                         alt="Sample raw portrait photo"
                         fill
                         sizes="80px"
@@ -113,7 +113,7 @@ export default function HowItWorks() {
                       style={{ borderColor: "var(--land-accent)" }}
                     >
                       <Image
-                        src="/images/snapid-portrait.webp"
+                        src="/images/passport.png"
                         alt="Aligned passport portrait preview"
                         fill
                         sizes="80px"
@@ -144,18 +144,14 @@ export default function HowItWorks() {
 
                 {step.preview === "export" && (
                   <div className="flex h-full items-center justify-center gap-4 px-5">
-                    <div className="grid grid-cols-3 gap-1 rounded-lg border bg-white p-1.5" style={{ borderColor: "var(--land-border)" }}>
-                      {[0, 1, 2, 3, 4, 5].map((i) => (
-                        <div key={i} className="relative h-9 w-7 overflow-hidden rounded-[2px] border border-zinc-200">
-                          <Image
-                            src="/images/snapid-portrait.webp"
-                            alt=""
-                            fill
-                            sizes="28px"
-                            className="object-cover"
-                          />
-                        </div>
-                      ))}
+                    <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border bg-white" style={{ borderColor: "var(--land-border)" }}>
+                      <Image
+                        src="/images/sheet.jpg"
+                        alt="4×6 printable passport photo sheet preview"
+                        fill
+                        sizes="112px"
+                        className="object-cover"
+                      />
                     </div>
                     <div className="min-w-0 space-y-1">
                       <div
