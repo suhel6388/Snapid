@@ -40,7 +40,7 @@ export default function ShortcutsModal() {
               alt="Snapid"
               width={20}
               height={20}
-              className="h-5 w-5 rounded object-cover"
+              className="h-5 w-5 object-contain"
             />
             <span>Snapid Shortcuts</span>
           </div>
