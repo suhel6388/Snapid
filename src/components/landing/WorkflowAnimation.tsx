@@ -16,6 +16,123 @@ const BG_SWATCHES = [
   { name: "Studio Grey", color: "#e5e7eb" },
 ];
 
+function HorizontalWire({
+  id,
+  color,
+  glowColor,
+  curveDir,
+  isActive,
+}: {
+  id: string;
+  color: string;
+  glowColor: string;
+  curveDir: "up" | "down";
+  isActive: boolean;
+}) {
+  const pathD =
+    curveDir === "up"
+      ? "M 2 64 C 22 64, 22 36, 62 36"
+      : "M 2 36 C 28 36, 32 64, 62 64";
+
+  return (
+    <div
+      aria-hidden="true"
+      className="hidden lg:flex items-center justify-center self-center"
+    >
+      <svg viewBox="0 0 64 100" className="h-24 w-14 overflow-visible">
+        <defs>
+          <filter id={`glow-${id}`} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Subtle static wire track */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke={color}
+          strokeOpacity={isActive ? "0.4" : "0.2"}
+          strokeWidth={isActive ? "2.25" : "1.75"}
+          style={{
+            transition:
+              "stroke-opacity 320ms var(--land-ease-spring), stroke-width 320ms var(--land-ease-spring)",
+          }}
+        />
+
+        {/* Animated dashed signal flow */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke={color}
+          strokeOpacity={isActive ? "0.95" : "0.55"}
+          strokeWidth={isActive ? "2.25" : "1.75"}
+          strokeLinecap="round"
+          className="animate-snapid-dash"
+          style={{
+            transition:
+              "stroke-opacity 320ms var(--land-ease-spring), stroke-width 320ms var(--land-ease-spring)",
+          }}
+        />
+
+        {/* Glowing moving dot */}
+        <circle
+          r={isActive ? "4.75" : "3.5"}
+          fill={glowColor}
+          filter={`url(#glow-${id})`}
+          opacity={isActive ? 1 : 0.72}
+        >
+          <animateMotion dur="2s" repeatCount="indefinite" path={pathD} />
+        </circle>
+      </svg>
+    </div>
+  );
+}
+
+function VerticalWire({
+  color,
+  isActive,
+}: {
+  color: string;
+  isActive: boolean;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex items-center justify-center py-1 lg:hidden"
+    >
+      <svg viewBox="0 0 24 44" className="h-10 w-6 overflow-visible">
+        <line
+          x1="12"
+          y1="2"
+          x2="12"
+          y2="42"
+          stroke={color}
+          strokeOpacity={isActive ? "0.35" : "0.2"}
+          strokeWidth={isActive ? "2.25" : "1.75"}
+        />
+        <line
+          x1="12"
+          y1="2"
+          x2="12"
+          y2="42"
+          stroke={color}
+          strokeOpacity={isActive ? "0.95" : "0.6"}
+          strokeWidth={isActive ? "2.25" : "1.75"}
+          strokeLinecap="round"
+          className="animate-snapid-dash"
+        />
+        <circle r={isActive ? "4" : "3.2"} fill={color} opacity={isActive ? 1 : 0.75}>
+          <animateMotion dur="1.8s" repeatCount="indefinite" path="M 12 2 L 12 42" />
+        </circle>
+      </svg>
+    </div>
+  );
+}
+
 export default function WorkflowAnimation() {
   const [stage, setStage] = useState<number>(2);
   const [paused, setPaused] = useState<boolean>(false);
@@ -77,12 +194,12 @@ export default function WorkflowAnimation() {
         })}
       </div>
 
-      {/* 3-Panel Cinematic Triptych */}
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center text-left">
+      {/* Connected 3-Panel Cinematic Triptych with Glowing Wire Connectors */}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_56px_minmax(0,5.5fr)_56px_minmax(0,3fr)] items-center gap-2 lg:gap-0 text-left">
         {/* Stage 1: Upload */}
         <article
           onClick={() => handleSelectStage(1)}
-          className="lg:col-span-3 cursor-pointer rounded-xl p-4 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[320px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-low)",
             border:
@@ -154,10 +271,20 @@ export default function WorkflowAnimation() {
           </div>
         </article>
 
+        {/* Wire 1 -> 2 */}
+        <HorizontalWire
+          id="upload-to-process"
+          color="#3595EA"
+          glowColor="#9ECAFF"
+          curveDir="up"
+          isActive={stage === 1 || stage === 2}
+        />
+        <VerticalWire color="#3595EA" isActive={stage === 1 || stage === 2} />
+
         {/* Stage 2: AI Process (Focal Centerpiece) */}
         <article
           onClick={() => handleSelectStage(2)}
-          className="lg:col-span-6 cursor-pointer rounded-xl p-6 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[380px] lg:max-w-none cursor-pointer rounded-xl p-6 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-mid)",
             border:
@@ -199,14 +326,27 @@ export default function WorkflowAnimation() {
               transition: "background-color 320ms var(--land-ease-spring)",
             }}
           >
+            {/* Clean isolated passport portrait */}
             <Image
               src="/images/passport.png"
               alt="Studio passport portrait with biometric alignment reticle"
               fill
-              sizes="(max-width: 1024px) 340px, 480px"
+              sizes="(max-width: 1024px) 360px, 480px"
               priority
               className="object-contain"
             />
+
+            {/* Raw photo layer smoothly cycling out to reveal clean passport background */}
+            <div className="animate-snapid-bg-cycle pointer-events-none absolute inset-0">
+              <Image
+                src="/images/raw.jpg"
+                alt="Original uploaded photo transitioning to clean passport background"
+                fill
+                sizes="(max-width: 1024px) 360px, 480px"
+                priority
+                className="object-cover"
+              />
+            </div>
 
             {/* Precision Biometric Reticle SVG Overlay */}
             <svg
@@ -325,10 +465,20 @@ export default function WorkflowAnimation() {
           </div>
         </article>
 
+        {/* Wire 2 -> 3 */}
+        <HorizontalWire
+          id="process-to-export"
+          color="#FFB781"
+          glowColor="#FFB781"
+          curveDir="down"
+          isActive={stage === 2 || stage === 3}
+        />
+        <VerticalWire color="#FFB781" isActive={stage === 2 || stage === 3} />
+
         {/* Stage 3: Export & Print */}
         <article
           onClick={() => handleSelectStage(3)}
-          className="lg:col-span-3 cursor-pointer rounded-xl p-4 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[320px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-low)",
             border:
@@ -382,7 +532,7 @@ export default function WorkflowAnimation() {
                 alt="4×6 printable passport photo sheet preview"
                 fill
                 sizes="(max-width: 1024px) 260px, 220px"
-                className="object-cover"
+                className="object-contain"
               />
             </div>
 
