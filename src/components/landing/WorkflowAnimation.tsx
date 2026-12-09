@@ -180,7 +180,7 @@ export default function WorkflowAnimation() {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectStage(item.id)}
-              className="px-4 py-2 rounded-full text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
+              className="px-4 py-2 rounded-full text-sm font-semibold cursor-pointer hover:text-[var(--land-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
               style={{
                 backgroundColor: isActive ? "var(--land-accent)" : "transparent",
                 color: isActive ? "var(--land-on-accent)" : "var(--land-ink-muted)",
@@ -274,12 +274,12 @@ export default function WorkflowAnimation() {
         {/* Wire 1 -> 2 */}
         <HorizontalWire
           id="upload-to-process"
-          color="#3595EA"
-          glowColor="#9ECAFF"
+          color="#38BDF8"
+          glowColor="#38BDF8"
           curveDir="up"
           isActive={stage === 1 || stage === 2}
         />
-        <VerticalWire color="#3595EA" isActive={stage === 1 || stage === 2} />
+        <VerticalWire color="#38BDF8" isActive={stage === 1 || stage === 2} />
 
         {/* Stage 2: AI Process (Focal Centerpiece) */}
         <article
@@ -378,7 +378,7 @@ export default function WorkflowAnimation() {
                 y1="126"
                 x2="315"
                 y2="126"
-                stroke="#FFB781"
+                stroke="#2DD4BF"
                 strokeWidth="1.2"
                 strokeDasharray="5 3"
               />
@@ -387,7 +387,7 @@ export default function WorkflowAnimation() {
                 y1="18"
                 x2="200"
                 y2="282"
-                stroke="#9ECAFF"
+                stroke="#38BDF8"
                 strokeWidth="1"
                 strokeDasharray="3 3"
               />
@@ -468,12 +468,12 @@ export default function WorkflowAnimation() {
         {/* Wire 2 -> 3 */}
         <HorizontalWire
           id="process-to-export"
-          color="#FFB781"
-          glowColor="#FFB781"
+          color="#2DD4BF"
+          glowColor="#2DD4BF"
           curveDir="down"
           isActive={stage === 2 || stage === 3}
         />
-        <VerticalWire color="#FFB781" isActive={stage === 2 || stage === 3} />
+        <VerticalWire color="#2DD4BF" isActive={stage === 2 || stage === 3} />
 
         {/* Stage 3: Export & Print */}
         <article
