@@ -46,28 +46,30 @@ export default function FAQSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="border-t py-16 md:py-24"
+      className="py-16 md:py-24"
       style={{
-        backgroundColor: "var(--land-surface)",
-        borderColor: "var(--land-border)",
+        backgroundColor: "var(--land-bg)",
       }}
     >
-      <div className="landing-container">
+      <div className="landing-container max-w-[960px]">
         <MotionReveal>
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="faq-heading"
               className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-              style={{ color: "var(--land-ink)" }}
+              style={{
+                fontFamily: "var(--land-font-display)",
+                color: "var(--land-ink)",
+              }}
             >
               Frequently asked questions
             </h2>
             <p
-              className="mt-3 text-base leading-relaxed"
+              className="mt-3 text-base leading-relaxed sm:text-lg"
               style={{ color: "var(--land-ink-muted)" }}
             >
-              Everything you need to know about offline processing, templates, and
-              printing.
+              Everything you need to know about offline processing, templates,
+              and printing.
             </p>
           </div>
         </MotionReveal>
@@ -80,15 +82,14 @@ export default function FAQSection() {
             return (
               <MotionReveal key={item.q} delayMs={idx * 45}>
                 <div
-                  className="rounded-2xl border"
+                  className="overflow-hidden rounded-lg border"
                   style={{
-                    backgroundColor: "var(--land-bg)",
+                    backgroundColor: "var(--land-surface-mid)",
                     borderColor: isOpen
-                      ? "var(--land-border-strong)"
-                      : "var(--land-border)",
-                    boxShadow: isOpen ? "var(--land-shadow-sm)" : "none",
+                      ? "var(--land-primary)"
+                      : "var(--land-border-strong)",
                     transition:
-                      "border-color 260ms var(--land-ease-spring), box-shadow 260ms var(--land-ease-spring)",
+                      "border-color 240ms var(--land-ease-spring)",
                   }}
                 >
                   <h3>
@@ -98,14 +99,17 @@ export default function FAQSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-signal)] sm:text-base"
-                      style={{ color: "var(--land-ink)" }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold hover:bg-[var(--land-surface-high)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:text-base"
+                      style={{
+                        color: "var(--land-ink)",
+                        transition: "background-color 150ms ease-out",
+                      }}
                     >
                       <span>{item.q}</span>
                       <ChevronDown
                         className="h-4 w-4 shrink-0"
                         style={{
-                          color: "var(--land-ink-muted)",
+                          color: "var(--land-primary)",
                           transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                           transition:
                             "transform 280ms var(--land-ease-spring)",
@@ -120,7 +124,7 @@ export default function FAQSection() {
                       aria-labelledby={btnId}
                       className="animate-snapid-enter border-t px-5 py-4 text-sm leading-relaxed"
                       style={{
-                        borderColor: "var(--land-border)",
+                        borderColor: "var(--land-border-strong)",
                         color: "var(--land-ink-muted)",
                       }}
                     >
