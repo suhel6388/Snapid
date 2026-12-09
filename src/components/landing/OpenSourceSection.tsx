@@ -46,13 +46,7 @@ export default function OpenSourceSection() {
                     href="https://github.com/suhel6388/Snapid"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
-                    style={{
-                      backgroundColor: "var(--land-accent)",
-                      color: "var(--land-on-accent)",
-                      transition:
-                        "transform 240ms var(--land-ease-spring), opacity 200ms ease-out",
-                    }}
+                    className="snapid-btn-primary inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-semibold"
                   >
                     <Code2 className="h-4 w-4" />
                     <span>View Source Code</span>
@@ -62,14 +56,7 @@ export default function OpenSourceSection() {
                     href="https://github.com/suhel6388/Snapid/issues"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold hover:-translate-y-0.5 hover:bg-[var(--land-surface-highest)] active:scale-[0.98]"
-                    style={{
-                      backgroundColor: "var(--land-surface-high)",
-                      borderColor: "var(--land-border-strong)",
-                      color: "var(--land-ink)",
-                      transition:
-                        "transform 240ms var(--land-ease-spring), background-color 200ms ease-out",
-                    }}
+                    className="snapid-btn-secondary inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold"
                   >
                     <Bug className="h-4 w-4" />
                     <span>Report an Issue</span>
