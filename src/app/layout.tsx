@@ -1,5 +1,27 @@
 import type { Metadata } from "next";
+import { Instrument_Sans, Red_Hat_Text, Spline_Sans_Mono } from "next/font/google";
 import "./globals.css";
+
+const redHatText = Red_Hat_Text({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const splineSansMono = Spline_Sans_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -40,8 +62,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">{children}</body>
+    <html
+      lang="en"
+      className={`dark scroll-smooth ${redHatText.variable} ${instrumentSans.variable} ${splineSansMono.variable}`}
+    >
+      <body className="antialiased bg-[#0B0E13] text-[#E0E2EA] selection:bg-[#3595EA] selection:text-[#00152A]">
+        {children}
+      </body>
     </html>
   );
 }
