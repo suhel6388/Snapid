@@ -48,8 +48,7 @@ export default function Navbar() {
             width={32}
             height={32}
             priority
-            className="h-8 w-8 rounded-md object-cover border"
-            style={{ borderColor: "var(--land-border-strong)" }}
+            className="h-8 w-8 object-contain"
           />
           <span
             className="text-xl font-semibold tracking-tight"
