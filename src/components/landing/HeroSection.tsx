@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import HeroBackdrop3D from "./HeroBackdrop3D";
 import WorkflowAnimation from "./WorkflowAnimation";
+import { TextShimmerWave } from "@/components/shadcn-space/animated-text/animated-text-05";
 
 const TRUST_ITEMS = [
   { icon: ShieldCheck, text: "100% Offline Processing" },
@@ -60,10 +61,31 @@ export default function HeroSection() {
               lineHeight: 1.08,
             }}
           >
-            Your perfect passport photo.
-            <span className="snapid-neon-text block mt-1.5">
+            <TextShimmerWave
+              as="span"
+              baseColor="#C0C7D3"
+              gradientColor="#FFFFFF"
+              duration={1.4}
+              spread={1.2}
+              zDistance={6}
+              scaleDistance={1.06}
+              rotateYDistance={12}
+            >
+              Your perfect passport photo.
+            </TextShimmerWave>
+            <TextShimmerWave
+              as="span"
+              className="snapid-neon-text block mt-1.5"
+              baseColor="#3595EA"
+              gradientColor="#9ECAFF"
+              duration={1.4}
+              spread={1.2}
+              zDistance={8}
+              scaleDistance={1.08}
+              rotateYDistance={14}
+            >
               Made in minutes.
-            </span>
+            </TextShimmerWave>
           </h1>
 
           <p
