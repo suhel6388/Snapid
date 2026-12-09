@@ -1,27 +1,44 @@
 import React from "react";
 import Image from "next/image";
+import { Printer, Ruler, Upload } from "lucide-react";
 import MotionReveal from "./MotionReveal";
 
 const STEPS = [
   {
     number: "01",
     title: "Upload",
-    description: "Choose an image from your computer.",
-    preview: "upload" as const,
+    badge: "JPG, PNG, WebP, BMP",
+    description:
+      "Choose an image from your computer via drag & drop or file picker.",
+    footerText: "Drag & drop or Open",
+    icon: Upload,
+    accent: "primary" as const,
+    imageSrc: "/images/raw.jpg",
+    imageAlt: "Sample raw portrait photo",
   },
   {
     number: "02",
     title: "Customize",
+    badge: "India 35 × 45 mm",
     description:
       "Remove the background, adjust alignment and choose your required passport template.",
-    preview: "customize" as const,
+    footerText: "Eye line & crown aligned",
+    icon: Ruler,
+    accent: "signal" as const,
+    imageSrc: "/images/passport.png",
+    imageAlt: "Aligned passport portrait preview",
   },
   {
     number: "03",
     title: "Export",
+    badge: "4×6 & A4 Sheets",
     description:
       "Generate your professional passport photo or print-ready sheet.",
-    preview: "export" as const,
+    footerText: "PNG / JPEG / PDF",
+    icon: Printer,
+    accent: "primary" as const,
+    imageSrc: "/images/sheet.jpg",
+    imageAlt: "4×6 printable passport photo sheet preview",
   },
 ];
 
@@ -30,24 +47,27 @@ export default function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-heading"
-      className="border-t py-16 md:py-24"
+      className="border-b py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-bg)",
-        borderColor: "var(--land-border)",
+        borderColor: "var(--land-border-strong)",
       }}
     >
-      <div className="landing-container">
+      <div className="landing-container flex flex-col gap-10">
         <MotionReveal>
-          <div className="max-w-2xl">
+          <div className="flex flex-col gap-3 max-w-2xl">
             <h2
               id="how-heading"
               className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-              style={{ color: "var(--land-ink)" }}
+              style={{
+                fontFamily: "var(--land-font-display)",
+                color: "var(--land-ink)",
+              }}
             >
               From raw portrait to print-ready sheet in three steps.
             </h2>
             <p
-              className="mt-3 text-base leading-relaxed"
+              className="text-base leading-relaxed sm:text-lg"
               style={{ color: "var(--land-ink-muted)" }}
             >
               Every step runs locally in the desktop studio with full manual
@@ -56,151 +76,97 @@ export default function HowItWorks() {
           </div>
         </MotionReveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))]">
-          {STEPS.map((step, idx) => (
-            <MotionReveal key={step.number} delayMs={idx * 90}>
-              <article
-                className="snapid-card-hover flex h-full flex-col rounded-2xl border p-5"
-                style={{
-                  backgroundColor: "var(--land-surface)",
-                  borderColor: "var(--land-border)",
-                  boxShadow: "var(--land-shadow-sm)",
-                }}
-              >
-              {/* Visual Preview */}
-              <div
-                className="relative mb-5 aspect-[16/10] w-full overflow-hidden rounded-xl border"
-                style={{
-                  backgroundColor: "var(--land-surface-muted)",
-                  borderColor: "var(--land-border)",
-                }}
-              >
-                {step.preview === "upload" && (
-                  <div className="flex h-full items-center justify-center gap-4 px-5">
-                    <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg border border-black/10">
-                      <Image
-                        src="/images/raw.jpg"
-                        alt="Sample raw portrait photo"
-                        fill
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1.5">
-                      <div
-                        className="text-xs font-semibold truncate"
-                        style={{ color: "var(--land-ink)" }}
-                      >
-                        JPG, PNG, WebP, BMP
-                      </div>
-                      <div
-                        className="text-xs"
-                        style={{
-                          fontFamily: "var(--land-font-mono)",
-                          color: "var(--land-ink-muted)",
-                        }}
-                      >
-                        Drag &amp; drop or Open
-                      </div>
-                    </div>
-                  </div>
-                )}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
+          {STEPS.map((step, idx) => {
+            const Icon = step.icon;
+            const accentColor =
+              step.accent === "signal" ? "var(--land-signal)" : "var(--land-primary)";
 
-                {step.preview === "customize" && (
-                  <div className="flex h-full items-center justify-center gap-4 bg-white px-5">
-                    <div
-                      className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg border"
-                      style={{ borderColor: "var(--land-accent)" }}
-                    >
-                      <Image
-                        src="/images/passport.png"
-                        alt="Aligned passport portrait preview"
-                        fill
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-[42%] border-t border-dashed"
-                        style={{ borderColor: "var(--land-accent)" }}
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <div
-                        className="text-xs font-semibold"
-                        style={{ color: "var(--land-ink)" }}
-                      >
-                        India 35 × 45 mm
-                      </div>
-                      <div
-                        className="text-xs"
-                        style={{ color: "var(--land-ink-muted)" }}
-                      >
-                        Eye line &amp; crown aligned
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {step.preview === "export" && (
-                  <div className="flex h-full items-center justify-center gap-4 px-5">
-                    <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border bg-white" style={{ borderColor: "var(--land-border)" }}>
-                      <Image
-                        src="/images/sheet.jpg"
-                        alt="4×6 printable passport photo sheet preview"
-                        fill
-                        sizes="112px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <div
-                        className="text-xs font-semibold"
-                        style={{ color: "var(--land-ink)" }}
-                      >
-                        4×6 &amp; A4 Sheets
-                      </div>
-                      <div
-                        className="text-xs"
-                        style={{
-                          fontFamily: "var(--land-font-mono)",
-                          color: "var(--land-ink-muted)",
-                        }}
-                      >
-                        PNG / JPEG / PDF
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Step Label & Description */}
-              <div className="flex items-baseline gap-2.5">
-                <span
-                  className="text-sm font-semibold tabular-nums"
+            return (
+              <MotionReveal key={step.number} delayMs={idx * 90}>
+                <article
+                  className="snapid-card-hover h-full rounded-xl border p-6 flex flex-col justify-between gap-6"
                   style={{
-                    fontFamily: "var(--land-font-mono)",
-                    color: "var(--land-signal)",
+                    backgroundColor: "var(--land-surface-low)",
+                    borderColor: "var(--land-border-strong)",
                   }}
                 >
-                  {step.number}
-                </span>
-                <h3
-                  className="text-lg font-semibold"
-                  style={{ color: "var(--land-ink)" }}
-                >
-                  {step.title}
-                </h3>
-              </div>
-              <p
-                className="mt-2 text-sm leading-relaxed"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                {step.description}
-              </p>
-              </article>
-            </MotionReveal>
-          ))}
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-2xl font-semibold tabular-nums"
+                        style={{
+                          fontFamily: "var(--land-font-mono)",
+                          color: "var(--land-primary)",
+                        }}
+                      >
+                        {step.number}
+                      </span>
+                      <span
+                        className="px-2.5 py-1 rounded-md text-xs font-medium tabular-nums"
+                        style={{
+                          fontFamily: "var(--land-font-mono)",
+                          backgroundColor: "var(--land-surface-high)",
+                          color:
+                            step.accent === "signal"
+                              ? "var(--land-signal)"
+                              : "var(--land-ink-muted)",
+                        }}
+                      >
+                        {step.badge}
+                      </span>
+                    </div>
+
+                    <div
+                      className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border"
+                      style={{
+                        backgroundColor: "var(--land-surface)",
+                        borderColor: "var(--land-border-strong)",
+                      }}
+                    >
+                      <Image
+                        src={step.imageSrc}
+                        alt={step.imageAlt}
+                        fill
+                        sizes="(max-width: 768px) 320px, 340px"
+                        className={step.number === "02" ? "object-contain bg-white" : "object-cover"}
+                      />
+                    </div>
+
+                    <h3
+                      className="text-xl font-semibold"
+                      style={{ color: "var(--land-ink)" }}
+                    >
+                      {step.title}
+                    </h3>
+
+                    <p
+                      className="text-sm leading-relaxed"
+                      style={{ color: "var(--land-ink-muted)" }}
+                    >
+                      {step.description}
+                    </p>
+                  </div>
+
+                  <div
+                    className="pt-4 border-t flex items-center gap-2"
+                    style={{
+                      borderColor: "var(--land-border-strong)",
+                      color: "var(--land-ink-muted)",
+                    }}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    <span
+                      className="text-xs font-medium"
+                      style={{ fontFamily: "var(--land-font-mono)" }}
+                    >
+                      {step.footerText}
+                    </span>
+                  </div>
+                </article>
+              </MotionReveal>
+            );
+          })}
         </div>
       </div>
     </section>
