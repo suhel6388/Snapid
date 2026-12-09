@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 
 const FOOTER_LINKS = [
   { href: "#features", label: "Features", external: false },
@@ -23,15 +24,24 @@ export default function Footer() {
       <div className="landing-container flex flex-col gap-6">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-1 max-w-md">
-            <span
-              className="text-lg font-semibold"
-              style={{
-                fontFamily: "var(--land-font-display)",
-                color: "var(--land-ink)",
-              }}
-            >
-              Snapid
-            </span>
+            <div className="flex items-center gap-2">
+              <Image
+                src="/brand-mark.png"
+                alt="Snapid logo"
+                width={26}
+                height={26}
+                className="h-6 w-6 object-contain"
+              />
+              <span
+                className="text-lg font-semibold"
+                style={{
+                  fontFamily: "var(--land-font-display)",
+                  color: "var(--land-ink)",
+                }}
+              >
+                Snapid
+              </span>
+            </div>
             <p className="text-sm leading-relaxed" style={{ color: "var(--land-ink-muted)" }}>
               An open-source desktop application for creating professional
               passport and ID photos. Private, simple and completely offline.
