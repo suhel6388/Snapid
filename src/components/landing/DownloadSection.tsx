@@ -119,11 +119,7 @@ export default function DownloadSection() {
                   href={WINDOWS_ARTIFACT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
-                  style={{
-                    backgroundColor: "var(--land-accent)",
-                    color: "var(--land-on-accent)",
-                  }}
+                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
                 >
                   <Download className="h-4 w-4" />
                   <span>Download .exe</span>
@@ -133,12 +129,7 @@ export default function DownloadSection() {
                   href={WINDOWS_ARTIFACT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors hover:bg-[var(--land-surface-highest)]"
-                  style={{
-                    backgroundColor: "var(--land-surface-high)",
-                    borderColor: "var(--land-border-strong)",
-                    color: "var(--land-ink)",
-                  }}
+                  className="snapid-btn-secondary inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold"
                 >
                   <span>Download .msi</span>
                 </a>
@@ -196,11 +187,7 @@ export default function DownloadSection() {
                   href={MACOS_ARTIFACT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
-                  style={{
-                    backgroundColor: "var(--land-accent)",
-                    color: "var(--land-on-accent)",
-                  }}
+                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
                 >
                   <Download className="h-4 w-4" />
                   <span>Download Universal .dmg</span>
@@ -259,11 +246,7 @@ export default function DownloadSection() {
                   href={LINUX_ARTIFACT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
-                  style={{
-                    backgroundColor: "var(--land-accent)",
-                    color: "var(--land-on-accent)",
-                  }}
+                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
                 >
                   <Download className="h-4 w-4" />
                   <span>AppImage</span>
@@ -273,12 +256,7 @@ export default function DownloadSection() {
                   href={LINUX_ARTIFACT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors hover:bg-[var(--land-surface-highest)]"
-                  style={{
-                    backgroundColor: "var(--land-surface-high)",
-                    borderColor: "var(--land-border-strong)",
-                    color: "var(--land-ink)",
-                  }}
+                  className="snapid-btn-secondary inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold"
                 >
                   <span>.deb Package</span>
                 </a>
