@@ -71,13 +71,15 @@ export default function HeroSection() {
               <ExternalLink className="h-4 w-4" />
             </a>
 
-            <Link
-              href="/studio"
-              className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-medium underline-offset-4 hover:underline"
-              style={{ color: "var(--land-ink-muted)" }}
-            >
-              Open Web Studio
-            </Link>
+            {process.env.NEXT_PUBLIC_LANDING_ONLY !== "1" && (
+              <Link
+                href="/studio"
+                className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-medium underline-offset-4 hover:underline"
+                style={{ color: "var(--land-ink-muted)" }}
+              >
+                Open Web Studio
+              </Link>
+            )}
           </div>
 
           {/* Trust Indicators */}
