@@ -2,6 +2,11 @@
 /* critique: deep darkroom studio (#0B0E13 / #101419), crisp slate borders (#404752), electric sky neon (#9ECAFF / #3595EA) + warm amber (#FFB781) accents, GPU-only 3D transforms */
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Lekton", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "Lekton", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 :root {
   --land-bg: #0b0e13;
   --land-surface: #101419;
@@ -29,9 +34,9 @@
   --land-dark-ink: #e0e2ea;
   --land-dark-muted: #c0c7d3;
   --land-dark-border: #404752;
-  --land-font-sans: var(--font-body), "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --land-font-display: var(--font-display), "Red Hat Text", -apple-system, BlinkMacSystemFont, sans-serif;
-  --land-font-mono: var(--font-mono), "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+  --land-font-sans: "Lekton", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --land-font-display: "Lekton", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --land-font-mono: "Lekton", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --land-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --land-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(158, 202, 255, 0.08);
   --land-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, 0.65), 0 0 36px -8px rgba(53, 149, 234, 0.25);
