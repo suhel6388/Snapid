@@ -166,7 +166,7 @@ export default function PrintSheetCanvas({
             alt="Snapid Logo"
             width={48}
             height={48}
-            className="mx-auto mb-3 h-12 w-12 rounded-xl object-cover shadow-md ring-1 ring-white/10"
+            className="mx-auto mb-3 h-12 w-12 object-contain"
           />
           <p className="mt-2 text-sm font-medium text-zinc-300">
             Load a portrait to preview the printable sheet
