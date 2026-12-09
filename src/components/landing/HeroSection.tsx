@@ -63,7 +63,7 @@ export default function HeroSection() {
           >
             <TextShimmerWave
               as="span"
-              baseColor="#C0C7D3"
+              baseColor="#CBD5E1"
               gradientColor="#FFFFFF"
               duration={1.4}
               spread={1.2}
@@ -71,13 +71,13 @@ export default function HeroSection() {
               scaleDistance={1.06}
               rotateYDistance={12}
             >
-              Your perfect passport photo.
+              Your passport photo
             </TextShimmerWave>
             <TextShimmerWave
               as="span"
               className="snapid-neon-text block mt-1.5"
-              baseColor="#3595EA"
-              gradientColor="#9ECAFF"
+              baseColor="#ffffffff"
+              gradientColor="#dbf22dff"
               duration={1.4}
               spread={1.2}
               zDistance={8}
@@ -102,14 +102,7 @@ export default function HeroSection() {
         <div className="animate-snapid-enter snapid-delay-2 flex flex-wrap items-center justify-center gap-3">
           <a
             href="#downloads"
-            className="inline-flex h-12 items-center gap-2 rounded-md px-6 text-sm font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
-            style={{
-              backgroundColor: "var(--land-accent)",
-              color: "var(--land-on-accent)",
-              boxShadow: "0 0 28px -6px rgba(53, 149, 234, 0.55)",
-              transition:
-                "transform 240ms var(--land-ease-spring), box-shadow 240ms var(--land-ease-spring)",
-            }}
+            className="snapid-btn-primary inline-flex h-12 items-center gap-2 rounded-md px-6 text-sm font-semibold"
           >
             <Download className="h-4 w-4" />
             <span>Download for Free</span>
@@ -119,14 +112,7 @@ export default function HeroSection() {
             href="https://github.com/suhel6388/Snapid"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-12 items-center gap-2 rounded-md border px-6 text-sm font-semibold hover:-translate-y-0.5 hover:bg-[var(--land-surface-highest)] active:scale-[0.98]"
-            style={{
-              backgroundColor: "var(--land-surface-high)",
-              borderColor: "var(--land-border-strong)",
-              color: "var(--land-ink)",
-              transition:
-                "transform 240ms var(--land-ease-spring), border-color 240ms var(--land-ease-spring), background-color 200ms ease-out",
-            }}
+            className="snapid-btn-secondary inline-flex h-12 items-center gap-2 rounded-md border px-6 text-sm font-semibold"
           >
             <ExternalLink className="h-4 w-4" />
             <span>Explore on GitHub</span>
