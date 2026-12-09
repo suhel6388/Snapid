@@ -38,24 +38,27 @@ export default function DownloadSection() {
     <section
       id="downloads"
       aria-labelledby="downloads-heading"
-      className="border-t py-16 md:py-24"
+      className="border-b py-16 md:py-24"
       style={{
-        backgroundColor: "var(--land-surface)",
-        borderColor: "var(--land-border)",
+        backgroundColor: "var(--land-bg)",
+        borderColor: "var(--land-border-strong)",
       }}
     >
-      <div className="landing-container">
+      <div className="landing-container flex flex-col gap-10">
         <MotionReveal>
-          <div className="mx-auto max-w-2xl text-center">
+          <div className="flex flex-col gap-3 max-w-2xl">
             <h2
               id="downloads-heading"
               className="min-w-0 break-words text-3xl font-bold tracking-tight sm:text-4xl"
-              style={{ color: "var(--land-ink)" }}
+              style={{
+                fontFamily: "var(--land-font-display)",
+                color: "var(--land-ink)",
+              }}
             >
               Ready to create your perfect photo?
             </h2>
             <p
-              className="mt-3 text-base leading-relaxed"
+              className="text-base leading-relaxed sm:text-lg"
               style={{ color: "var(--land-ink-muted)" }}
             >
               Get Snapid for your operating system. Free, open source, and ready
@@ -65,248 +68,221 @@ export default function DownloadSection() {
         </MotionReveal>
 
         {/* 3 Platform Cards */}
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))]">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
           {/* Windows */}
           <MotionReveal delayMs={0}>
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
               style={{
-                backgroundColor: "var(--land-bg)",
-                borderColor: "var(--land-border)",
-                boxShadow: "var(--land-shadow-sm)",
+                backgroundColor: "var(--land-surface-low)",
+                borderColor: "var(--land-border-strong)",
               }}
             >
-            <div>
-              <div className="flex items-center justify-between">
-                <div
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-accent)",
-                  }}
+              <div className="flex flex-col gap-4">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h3
+                      className="text-xl font-semibold"
+                      style={{ color: "var(--land-ink)" }}
+                    >
+                      Windows
+                    </h3>
+                    <p
+                      className="text-xs font-medium"
+                      style={{
+                        fontFamily: "var(--land-font-mono)",
+                        color: "var(--land-primary)",
+                      }}
+                    >
+                      Release Build Artifact
+                    </p>
+                  </div>
+                  <span style={{ color: "var(--land-ink-muted)" }}>
+                    <WindowsIcon />
+                  </span>
+                </header>
+
+                <p
+                  className="text-sm leading-relaxed"
+                  style={{ color: "var(--land-ink-muted)" }}
                 >
-                  <WindowsIcon />
-                </div>
-                <span
-                  className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-ink-muted)",
-                  }}
-                >
-                  Release Build Artifact
-                </span>
+                  Windows 10 &amp; 11 (x64). Choose the standard NSIS setup or
+                  MSI enterprise installer.
+                </p>
               </div>
 
-              <h3
-                className="mt-4 text-xl font-semibold"
-                style={{ color: "var(--land-ink)" }}
+              <footer
+                className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
+                style={{ borderColor: "var(--land-border-strong)" }}
               >
-                Windows
-              </h3>
-              <p
-                className="mt-1.5 text-sm leading-relaxed"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                Windows 10 &amp; 11 (x64). Choose the standard NSIS setup or MSI
-                enterprise installer.
-              </p>
+                <a
+                  href={WINDOWS_ARTIFACT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: "var(--land-accent)",
+                    color: "var(--land-on-accent)",
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download .exe</span>
+                </a>
 
-              <ul
-                className="mt-4 space-y-1 text-xs"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                <li>Windows NSIS Installer (.exe)</li>
-                <li>Windows MSI Installer (.msi)</li>
-              </ul>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-2.5">
-              <a
-                href={WINDOWS_ARTIFACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white transition-transform active:scale-[0.98]"
-                style={{ backgroundColor: "var(--land-accent)" }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download .exe</span>
-              </a>
-              <a
-                href={WINDOWS_ARTIFACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: "var(--land-surface)",
-                  borderColor: "var(--land-border-strong)",
-                  color: "var(--land-ink)",
-                }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download .msi</span>
-              </a>
-            </div>
+                <a
+                  href={WINDOWS_ARTIFACT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors hover:bg-[var(--land-surface-highest)]"
+                  style={{
+                    backgroundColor: "var(--land-surface-high)",
+                    borderColor: "var(--land-border-strong)",
+                    color: "var(--land-ink)",
+                  }}
+                >
+                  <span>Download .msi</span>
+                </a>
+              </footer>
             </article>
           </MotionReveal>
 
           {/* macOS */}
           <MotionReveal delayMs={90}>
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
               style={{
-                backgroundColor: "var(--land-bg)",
-                borderColor: "var(--land-border)",
-                boxShadow: "var(--land-shadow-sm)",
+                backgroundColor: "var(--land-surface-low)",
+                borderColor: "var(--land-border-strong)",
               }}
             >
-            <div>
-              <div className="flex items-center justify-between">
-                <div
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-ink)",
-                  }}
+              <div className="flex flex-col gap-4">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h3
+                      className="text-xl font-semibold"
+                      style={{ color: "var(--land-ink)" }}
+                    >
+                      macOS
+                    </h3>
+                    <p
+                      className="text-xs font-medium"
+                      style={{
+                        fontFamily: "var(--land-font-mono)",
+                        color: "var(--land-signal)",
+                      }}
+                    >
+                      Release Build Artifact
+                    </p>
+                  </div>
+                  <span style={{ color: "var(--land-ink-muted)" }}>
+                    <AppleIcon />
+                  </span>
+                </header>
+
+                <p
+                  className="text-sm leading-relaxed"
+                  style={{ color: "var(--land-ink-muted)" }}
                 >
-                  <AppleIcon />
-                </div>
-                <span
-                  className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-ink-muted)",
-                  }}
-                >
-                  Release Build Artifact
-                </span>
+                  Universal installer supporting both Apple Silicon (M1–M4) and
+                  Intel Macs.
+                </p>
               </div>
 
-              <h3
-                className="mt-4 text-xl font-semibold"
-                style={{ color: "var(--land-ink)" }}
+              <footer
+                className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
+                style={{ borderColor: "var(--land-border-strong)" }}
               >
-                macOS
-              </h3>
-              <p
-                className="mt-1.5 text-sm leading-relaxed"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                Universal installer supporting both Apple Silicon (M1–M4) and
-                Intel Macs.
-              </p>
-
-              <ul
-                className="mt-4 space-y-1 text-xs"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                <li>Universal macOS Disk Image (.dmg)</li>
-                <li>macOS Application Bundle (.app)</li>
-              </ul>
-            </div>
-
-            <div className="mt-6">
-              <a
-                href={MACOS_ARTIFACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold text-white transition-transform active:scale-[0.98]"
-                style={{ backgroundColor: "var(--land-accent)" }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download Universal .dmg</span>
-              </a>
-            </div>
+                <a
+                  href={MACOS_ARTIFACT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: "var(--land-accent)",
+                    color: "var(--land-on-accent)",
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download Universal .dmg</span>
+                </a>
+              </footer>
             </article>
           </MotionReveal>
 
           {/* Linux */}
           <MotionReveal delayMs={180}>
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between rounded-2xl border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
               style={{
-                backgroundColor: "var(--land-bg)",
-                borderColor: "var(--land-border)",
-                boxShadow: "var(--land-shadow-sm)",
+                backgroundColor: "var(--land-surface-low)",
+                borderColor: "var(--land-border-strong)",
               }}
             >
-            <div>
-              <div className="flex items-center justify-between">
-                <div
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-signal)",
-                  }}
+              <div className="flex flex-col gap-4">
+                <header className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-1">
+                    <h3
+                      className="text-xl font-semibold"
+                      style={{ color: "var(--land-ink)" }}
+                    >
+                      Linux
+                    </h3>
+                    <p
+                      className="text-xs font-medium"
+                      style={{
+                        fontFamily: "var(--land-font-mono)",
+                        color: "var(--land-primary)",
+                      }}
+                    >
+                      Release Build Artifact
+                    </p>
+                  </div>
+                  <span style={{ color: "var(--land-ink-muted)" }}>
+                    <LinuxIcon />
+                  </span>
+                </header>
+
+                <p
+                  className="text-sm leading-relaxed"
+                  style={{ color: "var(--land-ink-muted)" }}
                 >
-                  <LinuxIcon />
-                </div>
-                <span
-                  className="rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                  style={{
-                    backgroundColor: "var(--land-surface)",
-                    borderColor: "var(--land-border)",
-                    color: "var(--land-ink-muted)",
-                  }}
-                >
-                  Release Build Artifact
-                </span>
+                  Portable AppImage for all major distributions and native .deb
+                  package for Debian &amp; Ubuntu.
+                </p>
               </div>
 
-              <h3
-                className="mt-4 text-xl font-semibold"
-                style={{ color: "var(--land-ink)" }}
+              <footer
+                className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
+                style={{ borderColor: "var(--land-border-strong)" }}
               >
-                Linux
-              </h3>
-              <p
-                className="mt-1.5 text-sm leading-relaxed"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                Portable AppImage for all major distributions and native .deb
-                package for Debian &amp; Ubuntu.
-              </p>
+                <a
+                  href={LINUX_ARTIFACT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: "var(--land-accent)",
+                    color: "var(--land-on-accent)",
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  <span>AppImage</span>
+                </a>
 
-              <ul
-                className="mt-4 space-y-1 text-xs"
-                style={{ color: "var(--land-ink-muted)" }}
-              >
-                <li>Portable AppImage (.AppImage)</li>
-                <li>Debian / Ubuntu Package (.deb)</li>
-              </ul>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-2.5">
-              <a
-                href={LINUX_ARTIFACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-white transition-transform active:scale-[0.98]"
-                style={{ backgroundColor: "var(--land-accent)" }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>AppImage</span>
-              </a>
-              <a
-                href={LINUX_ARTIFACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: "var(--land-surface)",
-                  borderColor: "var(--land-border-strong)",
-                  color: "var(--land-ink)",
-                }}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>.deb Package</span>
-              </a>
-            </div>
+                <a
+                  href={LINUX_ARTIFACT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors hover:bg-[var(--land-surface-highest)]"
+                  style={{
+                    backgroundColor: "var(--land-surface-high)",
+                    borderColor: "var(--land-border-strong)",
+                    color: "var(--land-ink)",
+                  }}
+                >
+                  <span>.deb Package</span>
+                </a>
+              </footer>
             </article>
           </MotionReveal>
         </div>
@@ -314,14 +290,20 @@ export default function DownloadSection() {
         {/* Artifact sign-in note + GitHub Releases secondary link */}
         <MotionReveal delayMs={240}>
           <div
-            className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center"
+            className="flex flex-col items-start justify-between gap-4 rounded-lg border p-4 sm:flex-row sm:items-center"
             style={{
-              backgroundColor: "var(--land-surface-muted)",
-              borderColor: "var(--land-border)",
+              backgroundColor: "var(--land-surface-mid)",
+              borderColor: "var(--land-border-strong)",
             }}
           >
-            <div className="flex items-start gap-2.5 text-xs leading-relaxed sm:items-center" style={{ color: "var(--land-ink-muted)" }}>
-              <Info className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" style={{ color: "var(--land-accent)" }} />
+            <div
+              className="flex items-start gap-2.5 text-xs leading-relaxed sm:items-center"
+              style={{ color: "var(--land-ink-muted)" }}
+            >
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0"
+                style={{ color: "var(--land-primary)" }}
+              />
               <span>
                 These links point to verified GitHub Actions release build
                 artifacts. GitHub may ask you to sign in before downloading
@@ -333,8 +315,8 @@ export default function DownloadSection() {
               href="https://github.com/suhel6388/Snapid/releases"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4"
-              style={{ color: "var(--land-accent)" }}
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline underline-offset-4"
+              style={{ color: "var(--land-primary)" }}
             >
               <span>View GitHub Releases</span>
               <ExternalLink className="h-3.5 w-3.5" />
