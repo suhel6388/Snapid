@@ -53,7 +53,7 @@ export default function TopHeader({
             width={34}
             height={34}
             priority
-            className="h-8 w-8 rounded-lg object-cover shadow-sm ring-1 ring-white/10"
+            className="h-8 w-8 object-contain"
           />
           <div className="leading-tight hidden sm:block">
             <div className="text-xs font-semibold text-zinc-100 tracking-tight">
