@@ -31,8 +31,8 @@ export default function Navbar() {
       className="sticky top-0 z-50 border-b backdrop-blur-md"
       style={{
         backgroundColor: scrolled
-          ? "rgba(11, 14, 19, 0.96)"
-          : "rgba(11, 14, 19, 0.88)",
+          ? "rgba(7, 9, 13, 0.96)"
+          : "rgba(7, 9, 13, 0.88)",
         borderColor: scrolled ? "var(--land-border-strong)" : "var(--land-border)",
         boxShadow: scrolled ? "var(--land-shadow-sm)" : "none",
         transition:
@@ -79,7 +79,7 @@ export default function Navbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-semibold transition-colors hover:text-[var(--land-ink)]"
+              className="text-sm font-semibold transition-colors hover:text-[var(--land-primary)]"
               style={{ color: "var(--land-ink-muted)" }}
             >
               {item.label}
@@ -93,12 +93,7 @@ export default function Navbar() {
             href="https://github.com/suhel6388/Snapid"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-semibold transition-colors hover:bg-[var(--land-surface-highest)]"
-            style={{
-              backgroundColor: "var(--land-surface-high)",
-              borderColor: "var(--land-border-strong)",
-              color: "var(--land-ink)",
-            }}
+            className="snapid-btn-secondary inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-semibold"
           >
             <Code2 className="h-4 w-4" />
             <span>GitHub</span>
@@ -106,12 +101,7 @@ export default function Navbar() {
 
           <a
             href="#downloads"
-            className="inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.98]"
-            style={{
-              backgroundColor: "var(--land-accent)",
-              color: "var(--land-on-accent)",
-              boxShadow: "var(--land-shadow-sm)",
-            }}
+            className="snapid-btn-primary inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold"
           >
             <Download className="h-4 w-4" />
             <span>Download Snapid</span>
