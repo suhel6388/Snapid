@@ -110,14 +110,7 @@ export default function PrivacySection() {
                     href="https://github.com/suhel6388/Snapid"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold hover:-translate-y-0.5 hover:bg-[var(--land-surface-highest)] active:scale-[0.98]"
-                    style={{
-                      backgroundColor: "var(--land-surface-high)",
-                      borderColor: "var(--land-border-strong)",
-                      color: "var(--land-ink)",
-                      transition:
-                        "transform 240ms var(--land-ease-spring), background-color 200ms ease-out",
-                    }}
+                    className="snapid-btn-secondary inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold"
                   >
                     <Code2 className="h-4 w-4" />
                     <span>Explore Our Source Code</span>
