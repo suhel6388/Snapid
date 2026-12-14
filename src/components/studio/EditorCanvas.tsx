@@ -346,10 +346,10 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
       }}
       onDragLeave={() => setIsDraggingFile(false)}
       onDrop={handleDropFile}
-      className="relative flex-1 h-full overflow-hidden bg-[#0b0d11] select-none"
+      className="relative flex-1 h-full overflow-hidden bg-zinc-100 select-none dark:bg-[#0b0d11]"
       style={{
         backgroundImage:
-          "radial-gradient(circle at 50% 45%, rgba(99,102,241,0.06), transparent 65%)",
+          "radial-gradient(circle at 50% 45%, rgba(99,102,241,0.08), transparent 65%)",
       }}
     >
       {/* Empty state when no photo is loaded */}
@@ -359,10 +359,10 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
             className={`w-full max-w-md rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
               isDraggingFile
                 ? "border-indigo-400 bg-indigo-500/10 scale-[1.01]"
-                : "border-zinc-800 bg-zinc-900/60"
+                : "border-zinc-300 bg-white/90 dark:border-zinc-800 dark:bg-zinc-900/60"
             }`}
           >
-            <div className="mx-auto mb-5 w-44 overflow-hidden rounded-xl border border-zinc-800/90 bg-[#121212] p-2.5 shadow-lg">
+            <div className="mx-auto mb-5 w-44 overflow-hidden rounded-xl border border-zinc-200 bg-[#121212] p-2.5 shadow-lg dark:border-zinc-800/90">
               <NextImage
                 src="/brand-banner.png"
                 alt="Snapid Logo"
@@ -372,10 +372,10 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
                 className="h-auto w-full rounded-lg object-contain"
               />
             </div>
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Open a Portrait Photograph
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               Drag and drop a JPG, PNG, or WebP photo here, or open one from your
               computer. All AI processing stays 100% offline on this device.
             </p>
@@ -574,10 +574,10 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
 
       {/* Top-Left Dimensions HUD */}
       {photo && (
-        <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg border border-zinc-800/90 bg-zinc-950/85 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur">
-          <span className="font-semibold text-zinc-100">{template.name}</span>
-          <span className="text-zinc-600">•</span>
-          <span className="tabular-nums text-zinc-400">
+        <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/90 px-2.5 py-1.5 text-[11px] text-zinc-700 shadow-xs backdrop-blur dark:border-zinc-800/90 dark:bg-zinc-950/85 dark:text-zinc-300 dark:shadow-none">
+          <span className="font-semibold text-zinc-900 dark:text-zinc-100">{template.name}</span>
+          <span className="text-zinc-400 dark:text-zinc-600">•</span>
+          <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
             {templateSpec.widthPx} × {templateSpec.heightPx} px @ {templateSpec.dpi} DPI
           </span>
         </div>
@@ -585,32 +585,32 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
 
       {/* Bottom Floating Canvas Zoom Controls */}
       {photo && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950/90 px-2 py-1 shadow-lg backdrop-blur">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-xl border border-zinc-200 bg-white/90 px-2 py-1 shadow-lg backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
           <button
             type="button"
             title="Zoom Out View"
             onClick={() => setCanvasZoom(canvasZoom - 0.15)}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
-          <span className="min-w-11 text-center text-[11px] tabular-nums text-zinc-300">
+          <span className="min-w-11 text-center text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
             {Math.round(canvasZoom * 100)}%
           </span>
           <button
             type="button"
             title="Zoom In View"
             onClick={() => setCanvasZoom(canvasZoom + 0.15)}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>
-          <div className="mx-1 h-4 w-px bg-zinc-800" />
+          <div className="mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
           <button
             type="button"
             title="Fit View"
             onClick={() => setCanvasZoom(1)}
-            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -619,20 +619,20 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
 
       {/* AI Inference Progress Overlay */}
       {((isProcessingBg && bgProgress) || (isProcessingAttire && attireProgress)) && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-950/70 backdrop-blur-sm">
-          <div className="w-80 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center gap-2.5 text-sm font-semibold text-zinc-100">
-              <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-sm dark:bg-zinc-950/70">
+          <div className="w-80 rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-center gap-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-500 dark:text-indigo-400" />
               <span>
                 {isProcessingAttire
                   ? "Local AI Cloth Detection"
                   : "Local AI Background Removal"}
               </span>
             </div>
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
               {(isProcessingAttire ? attireProgress : bgProgress)?.message}
             </p>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
               <div
                 className="h-full rounded-full bg-indigo-500 transition-all duration-300"
                 style={{
