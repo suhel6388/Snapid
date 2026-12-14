@@ -257,7 +257,7 @@ export default function WorkflowAnimation() {
             <div
               className="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-md border"
               style={{
-                backgroundColor: "rgba(11, 14, 19, 0.92)",
+                backgroundColor: "var(--land-overlay-pill-bg)",
                 borderColor: "var(--land-border-strong)",
               }}
             >
@@ -274,12 +274,12 @@ export default function WorkflowAnimation() {
         {/* Wire 1 -> 2 */}
         <HorizontalWire
           id="upload-to-process"
-          color="#38BDF8"
-          glowColor="#38BDF8"
+          color="var(--land-primary)"
+          glowColor="var(--land-primary)"
           curveDir="up"
           isActive={stage === 1 || stage === 2}
         />
-        <VerticalWire color="#38BDF8" isActive={stage === 1 || stage === 2} />
+        <VerticalWire color="var(--land-primary)" isActive={stage === 1 || stage === 2} />
 
         {/* Stage 2: AI Process (Focal Centerpiece) */}
         <article
@@ -397,7 +397,7 @@ export default function WorkflowAnimation() {
             <div
               className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border"
               style={{
-                backgroundColor: "rgba(11, 14, 19, 0.92)",
+                backgroundColor: "var(--land-overlay-pill-bg)",
                 borderColor: "var(--land-border-strong)",
               }}
             >
@@ -411,7 +411,7 @@ export default function WorkflowAnimation() {
             <div
               className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border"
               style={{
-                backgroundColor: "rgba(11, 14, 19, 0.92)",
+                backgroundColor: "var(--land-overlay-pill-bg)",
                 borderColor: "var(--land-border-strong)",
               }}
             >
@@ -468,12 +468,12 @@ export default function WorkflowAnimation() {
         {/* Wire 2 -> 3 */}
         <HorizontalWire
           id="process-to-export"
-          color="#2DD4BF"
-          glowColor="#2DD4BF"
+          color="var(--land-signal)"
+          glowColor="var(--land-signal)"
           curveDir="down"
           isActive={stage === 2 || stage === 3}
         />
-        <VerticalWire color="#2DD4BF" isActive={stage === 2 || stage === 3} />
+        <VerticalWire color="var(--land-signal)" isActive={stage === 2 || stage === 3} />
 
         {/* Stage 3: Export & Print */}
         <article
