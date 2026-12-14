@@ -1,6 +1,6 @@
 import React from "react";
-import Image from "next/image";
 import { UploadCloud } from "lucide-react";
+import LandingImage from "./LandingImage";
 
 const WAVEFORM_BARS = [10, 18, 14, 22, 12, 20, 16, 24, 14, 18, 11];
 
@@ -39,8 +39,8 @@ export default function UploadCard() {
         className="relative aspect-[5/6] w-full overflow-hidden rounded-xl"
         style={{ backgroundColor: "var(--land-surface-muted)" }}
       >
-        <Image
-          src="/images/raw.jpg"
+        <LandingImage
+          asset="raw"
           alt="Original uploaded raw portrait photo"
           fill
           sizes="(max-width: 768px) 260px, 240px"
