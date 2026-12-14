@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import { Crosshair, Scissors, Sparkles } from "lucide-react";
+import LandingImage from "./LandingImage";
 
 const STAGES = [
   { id: 1, label: "1. Upload" },
@@ -238,8 +238,8 @@ export default function WorkflowAnimation() {
               borderColor: "var(--land-border-strong)",
             }}
           >
-            <Image
-              src="/images/raw.jpg"
+            <LandingImage
+              asset="raw"
               alt="Original portrait before background removal"
               fill
               sizes="(max-width: 1024px) 280px, 240px"
@@ -327,8 +327,8 @@ export default function WorkflowAnimation() {
             }}
           >
             {/* Clean isolated passport portrait */}
-            <Image
-              src="/images/passport.png"
+            <LandingImage
+              asset="passport"
               alt="Studio passport portrait with biometric alignment reticle"
               fill
               sizes="(max-width: 1024px) 360px, 480px"
@@ -338,8 +338,8 @@ export default function WorkflowAnimation() {
 
             {/* Raw photo layer smoothly cycling out to reveal clean passport background */}
             <div className="animate-snapid-bg-cycle pointer-events-none absolute inset-0">
-              <Image
-                src="/images/raw.jpg"
+              <LandingImage
+                asset="raw"
                 alt="Original uploaded photo transitioning to clean passport background"
                 fill
                 sizes="(max-width: 1024px) 360px, 480px"
@@ -527,11 +527,13 @@ export default function WorkflowAnimation() {
               className="relative aspect-[4/3] w-full overflow-hidden rounded-md border bg-white"
               style={{ borderColor: "var(--land-border-strong)" }}
             >
-              <Image
-                src="/images/sheet.jpg"
+              <LandingImage
+                asset="sheet"
                 alt="4×6 printable passport photo sheet preview"
                 fill
                 sizes="(max-width: 1024px) 260px, 220px"
+                loading="eager"
+                fetchPriority="auto"
                 className="object-contain"
               />
             </div>
