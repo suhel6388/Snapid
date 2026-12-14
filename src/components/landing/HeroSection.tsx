@@ -65,6 +65,8 @@ export default function HeroSection() {
               as="span"
               baseColor="#CBD5E1"
               gradientColor="#FFFFFF"
+              lightBaseColor="#334155"
+              lightGradientColor="#0F172A"
               duration={1.4}
               spread={1.2}
               zDistance={6}
@@ -78,6 +80,8 @@ export default function HeroSection() {
               className="snapid-neon-text block mt-1.5"
               baseColor="#ffffffff"
               gradientColor="#dbf22dff"
+              lightBaseColor="#0284C7"
+              lightGradientColor="#2563EB"
               duration={1.4}
               spread={1.2}
               zDistance={8}
