@@ -318,7 +318,7 @@ export default function FeaturesSection() {
                 className="studio-3d-layer-mid cursor-pointer absolute inset-0 rounded-xl border-2 p-3 flex flex-col justify-between backdrop-blur-xs"
                 style={{
                   ...getPlaneStyle("mid"),
-                  backgroundColor: "rgba(28, 32, 37, 0.84)",
+                  backgroundColor: "var(--land-mesh-bg)",
                   borderColor: "var(--land-primary)",
                 }}
               >
@@ -339,12 +339,12 @@ export default function FeaturesSection() {
                   </span>
                 </div>
                 <svg className="w-full h-full my-2" viewBox="0 0 260 320" fill="none" aria-hidden="true">
-                  <rect x="24" y="16" width="212" height="288" rx="8" stroke="#3595EA" strokeWidth="1.5" strokeDasharray="6 4" />
-                  <ellipse cx="130" cy="148" rx="68" ry="92" stroke="#9ECAFF" strokeWidth="1.5" strokeDasharray="4 4" />
-                  <line x1="24" y1="138" x2="236" y2="138" stroke="#FFB781" strokeWidth="1.5" strokeDasharray="5 3" />
-                  <line x1="130" y1="16" x2="130" y2="304" stroke="#9ECAFF" strokeWidth="1" strokeDasharray="3 3" />
-                  <circle cx="104" cy="138" r="4" fill="#FFB781" />
-                  <circle cx="156" cy="138" r="4" fill="#FFB781" />
+                  <rect x="24" y="16" width="212" height="288" rx="8" stroke="var(--land-accent)" strokeWidth="1.5" strokeDasharray="6 4" />
+                  <ellipse cx="130" cy="148" rx="68" ry="92" stroke="var(--land-primary)" strokeWidth="1.5" strokeDasharray="4 4" />
+                  <line x1="24" y1="138" x2="236" y2="138" stroke="var(--land-signal)" strokeWidth="1.5" strokeDasharray="5 3" />
+                  <line x1="130" y1="16" x2="130" y2="304" stroke="var(--land-primary)" strokeWidth="1" strokeDasharray="3 3" />
+                  <circle cx="104" cy="138" r="4" fill="var(--land-signal)" />
+                  <circle cx="156" cy="138" r="4" fill="var(--land-signal)" />
                 </svg>
                 <div className="flex items-center justify-between text-xs">
                   <span style={{ fontFamily: "var(--land-font-mono)", color: "var(--land-ink-muted)" }}>
