@@ -1,5 +1,5 @@
 import React from "react";
-import Image from "next/image";
+import LandingImage from "./LandingImage";
 
 const FOOTER_LINKS = [
   { href: "#features", label: "Features", external: false },
@@ -25,11 +25,12 @@ export default function Footer() {
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-col gap-1 max-w-md">
             <div className="flex items-center gap-2">
-              <Image
-                src="/brand-mark.png"
+              <LandingImage
+                asset="brand-mark"
                 alt="Snapid logo"
                 width={26}
                 height={26}
+                sizes="26px"
                 className="h-6 w-6 object-contain"
               />
               <span
