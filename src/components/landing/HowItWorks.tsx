@@ -1,9 +1,19 @@
 import React from "react";
-import Image from "next/image";
 import { Printer, Ruler, Upload } from "lucide-react";
+import LandingImage, { type LandingImageAsset } from "./LandingImage";
 import MotionReveal from "./MotionReveal";
 
-const STEPS = [
+const STEPS: {
+  number: string;
+  title: string;
+  badge: string;
+  description: string;
+  footerText: string;
+  icon: typeof Upload;
+  accent: "primary" | "signal";
+  asset: LandingImageAsset;
+  imageAlt: string;
+}[] = [
   {
     number: "01",
     title: "Upload",
@@ -12,8 +22,8 @@ const STEPS = [
       "Choose an image from your computer via drag & drop or file picker.",
     footerText: "Drag & drop or Open",
     icon: Upload,
-    accent: "primary" as const,
-    imageSrc: "/images/raw.jpg",
+    accent: "primary",
+    asset: "raw",
     imageAlt: "Sample raw portrait photo",
   },
   {
@@ -24,8 +34,8 @@ const STEPS = [
       "Remove the background, adjust alignment and choose your required passport template.",
     footerText: "Eye line & crown aligned",
     icon: Ruler,
-    accent: "signal" as const,
-    imageSrc: "/images/passport.png",
+    accent: "signal",
+    asset: "passport",
     imageAlt: "Aligned passport portrait preview",
   },
   {
@@ -36,8 +46,8 @@ const STEPS = [
       "Generate your professional passport photo or print-ready sheet.",
     footerText: "PNG / JPEG / PDF",
     icon: Printer,
-    accent: "primary" as const,
-    imageSrc: "/images/sheet.jpg",
+    accent: "primary",
+    asset: "sheet",
     imageAlt: "4×6 printable passport photo sheet preview",
   },
 ];
@@ -124,8 +134,8 @@ export default function HowItWorks() {
                         borderColor: "var(--land-border-strong)",
                       }}
                     >
-                      <Image
-                        src={step.imageSrc}
+                      <LandingImage
+                        asset={step.asset}
                         alt={step.imageAlt}
                         fill
                         sizes="(max-width: 768px) 320px, 340px"
