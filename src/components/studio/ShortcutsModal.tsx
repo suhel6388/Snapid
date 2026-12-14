@@ -30,11 +30,11 @@ export default function ShortcutsModal() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#12151c] p-5 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-[#12151c]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             <Image
               src="/brand-mark.png"
               alt="Snapid"
@@ -47,20 +47,20 @@ export default function ShortcutsModal() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
+            className="rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 cursor-pointer dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 divide-y divide-zinc-800/80">
+        <div className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800/80">
           {SHORTCUTS.map((s) => (
             <div
               key={s.keys}
               className="flex items-center justify-between py-2 text-xs"
             >
-              <span className="text-zinc-300">{s.action}</span>
-              <kbd className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
+              <span className="text-zinc-700 dark:text-zinc-300">{s.action}</span>
+              <kbd className="rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
                 {s.keys}
               </kbd>
             </div>
