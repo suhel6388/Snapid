@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
+import LandingImage from "./LandingImage";
 
 export default function HeroBackdrop3D() {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -76,8 +76,8 @@ export default function HeroBackdrop3D() {
             className="relative my-1.5 flex-1 overflow-hidden rounded-lg border"
             style={{ borderColor: "rgba(158, 202, 255, 0.28)" }}
           >
-            <Image
-              src="/images/raw.jpg"
+            <LandingImage
+              asset="raw"
               alt=""
               fill
               sizes="140px"
@@ -120,8 +120,8 @@ export default function HeroBackdrop3D() {
             className="relative my-1.5 flex-1 overflow-hidden rounded-lg border bg-white/90"
             style={{ borderColor: "rgba(255, 183, 129, 0.35)" }}
           >
-            <Image
-              src="/images/passport.png"
+            <LandingImage
+              asset="passport"
               alt=""
               fill
               sizes="140px"
