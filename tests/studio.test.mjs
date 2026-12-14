@@ -200,3 +200,37 @@ test("landing page images have optimized AVIF/WebP variants within strict size b
   assert.match(indexHtml, /type="image\/webp"/);
   assert.match(indexHtml, /fetchpriority="high"/i);
 });
+
+test("transparent @reui/c-button-61 theme toggle is wired across landing and desktop studio", () => {
+  const toggleSrc = fs.readFileSync(
+    path.join(root, "src", "components", "reui", "c-button-61.tsx"),
+    "utf8"
+  );
+  assert.match(toggleSrc, /bg-transparent/);
+  assert.match(toggleSrc, /hover:bg-transparent/);
+  assert.match(toggleSrc, /useTheme/);
+
+  const navbarSrc = fs.readFileSync(
+    path.join(root, "src", "components", "landing", "Navbar.tsx"),
+    "utf8"
+  );
+  const topHeaderSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "TopHeader.tsx"),
+    "utf8"
+  );
+  assert.match(navbarSrc, /ThemeToggleButton/);
+  assert.match(topHeaderSrc, /ThemeToggleButton/);
+
+  const globalsCss = fs.readFileSync(path.join(root, "src", "app", "globals.css"), "utf8");
+  assert.match(globalsCss, /@custom-variant dark/);
+  assert.match(globalsCss, /html\.dark\s*\{/);
+
+  for (const rel of [
+    ["out", "index.html"],
+    ["out", "studio", "index.html"],
+  ]) {
+    const html = fs.readFileSync(path.join(root, ...rel), "utf8");
+    assert.match(html, /Toggle theme/);
+    assert.match(html, /snapid-theme/);
+  }
+});
