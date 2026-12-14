@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
+import LandingImage from "./LandingImage";
 import {
   FileOutput,
   Globe,
@@ -302,8 +302,8 @@ export default function FeaturesSection() {
                   className="relative flex-1 rounded-lg overflow-hidden border"
                   style={{ borderColor: "var(--land-border-strong)" }}
                 >
-                  <Image
-                    src="/images/raw.jpg"
+                  <LandingImage
+                    asset="raw"
                     alt="Raw portrait layer"
                     fill
                     sizes="320px"
@@ -386,8 +386,8 @@ export default function FeaturesSection() {
                   className="relative flex-1 rounded-lg overflow-hidden border bg-white"
                   style={{ borderColor: "var(--land-border-strong)" }}
                 >
-                  <Image
-                    src="/images/passport.png"
+                  <LandingImage
+                    asset="passport"
                     alt="Final studio passport photo output"
                     fill
                     sizes="320px"
