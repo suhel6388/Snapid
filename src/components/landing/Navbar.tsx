@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Code2, Download, Menu, X } from "lucide-react";
+import LandingImage from "./LandingImage";
 
 const NAV_LINKS = [
   { href: "#features", label: "Features" },
@@ -42,11 +42,12 @@ export default function Navbar() {
       <div className="landing-container flex h-16 items-center justify-between gap-6">
         {/* Left: Brand */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <Image
-            src="/brand-mark.png"
+          <LandingImage
+            asset="brand-mark"
             alt="Snapid logo"
             width={32}
             height={32}
+            sizes="32px"
             priority
             className="h-8 w-8 object-contain"
           />
