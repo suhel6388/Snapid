@@ -15,6 +15,7 @@ import {
 import { type AppRuntimeInfo } from "@/lib/tauri-bridge";
 import { cn } from "@/lib/utils";
 import { useStudioStore } from "@/store/studio-store";
+import ThemeToggleButton from "@/components/reui/c-button-61";
 import { Badge, Button } from "@/components/ui/primitives";
 
 interface TopHeaderProps {
@@ -43,7 +44,7 @@ export default function TopHeader({
   const redoMask = useStudioStore((s) => s.redoMask);
 
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-zinc-800/90 bg-[#0d0f14] px-3.5 select-none">
+    <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-3.5 select-none dark:border-zinc-800/90 dark:bg-[#0d0f14]">
       {/* Brand + Open */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex items-center gap-2.5">
@@ -56,11 +57,11 @@ export default function TopHeader({
             className="h-8 w-8 object-contain"
           />
           <div className="leading-tight hidden sm:block">
-            <div className="text-xs font-semibold text-zinc-100 tracking-tight">
+            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
               Snapid · Passport Studio
             </div>
             <div className="text-[10px] text-zinc-500 flex items-center gap-1">
-              <ShieldCheck className="h-3 w-3 text-emerald-400" />
+              <ShieldCheck className="h-3 w-3 text-emerald-500 dark:text-emerald-400" />
               <span>
                 {runtimeInfo.isTauri
                   ? `Desktop · ${runtimeInfo.platform}`
@@ -70,7 +71,7 @@ export default function TopHeader({
           </div>
         </div>
 
-        <div className="h-5 w-px bg-zinc-800" />
+        <div className="h-5 w-px bg-zinc-200 dark:bg-zinc-800" />
 
         <Button variant="secondary" size="sm" onClick={onOpenFile}>
           <FolderOpen className="h-3.5 w-3.5" />
@@ -100,15 +101,15 @@ export default function TopHeader({
       </div>
 
       {/* Center View Mode Switcher */}
-      <div className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950/90 p-1">
+      <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-800 dark:bg-zinc-950/90">
         <button
           type="button"
           onClick={() => setViewMode("editor")}
           className={cn(
             "rounded-lg px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
             viewMode === "editor"
-              ? "bg-zinc-800 text-white"
-              : "text-zinc-400 hover:text-zinc-200"
+              ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white dark:shadow-none"
+              : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
           )}
         >
           Photo Editor
@@ -119,8 +120,8 @@ export default function TopHeader({
           className={cn(
             "flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
             viewMode === "sheet"
-              ? "bg-zinc-800 text-white"
-              : "text-zinc-400 hover:text-zinc-200"
+              ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-white dark:shadow-none"
+              : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
           )}
         >
           <Printer className="h-3.5 w-3.5" />
@@ -155,6 +156,8 @@ export default function TopHeader({
           <Download className="h-3.5 w-3.5" />
           <span>{viewMode === "sheet" ? "Export Sheet" : "Export Photo"}</span>
         </Button>
+
+        <ThemeToggleButton className="h-8 w-8 text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white" />
 
         <Button
           variant="ghost"
