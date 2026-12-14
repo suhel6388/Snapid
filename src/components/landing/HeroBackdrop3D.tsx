@@ -33,8 +33,7 @@ export default function HeroBackdrop3D() {
       <div
         className="absolute inset-x-0 -top-24 h-[520px]"
         style={{
-          background:
-            "radial-gradient(ellipse 68% 58% at 50% 20%, rgba(53, 149, 234, 0.24), rgba(158, 202, 255, 0.08) 45%, transparent 75%)",
+          background: "var(--land-hero-glow)",
         }}
       />
 
@@ -59,10 +58,9 @@ export default function HeroBackdrop3D() {
         <div
           className="hero-3d-frame-left hidden lg:flex flex-col justify-between absolute left-6 top-12 h-52 w-40 rounded-xl border p-2.5 backdrop-blur-[2px]"
           style={{
-            backgroundColor: "rgba(16, 20, 25, 0.62)",
-            borderColor: "rgba(158, 202, 255, 0.3)",
-            boxShadow:
-              "0 0 32px -6px rgba(53, 149, 234, 0.38), inset 0 0 18px rgba(158, 202, 255, 0.08)",
+            backgroundColor: "var(--land-glass-bg)",
+            borderColor: "var(--land-border-strong)",
+            boxShadow: "var(--land-shadow-md)",
           }}
         >
           <div
@@ -103,10 +101,9 @@ export default function HeroBackdrop3D() {
         <div
           className="hero-3d-frame-right hidden lg:flex flex-col justify-between absolute right-6 top-16 h-52 w-40 rounded-xl border p-2.5 backdrop-blur-[2px]"
           style={{
-            backgroundColor: "rgba(16, 20, 25, 0.62)",
-            borderColor: "rgba(255, 183, 129, 0.32)",
-            boxShadow:
-              "0 0 32px -6px rgba(255, 183, 129, 0.28), inset 0 0 18px rgba(255, 183, 129, 0.06)",
+            backgroundColor: "var(--land-glass-bg)",
+            borderColor: "var(--land-border-strong)",
+            boxShadow: "var(--land-shadow-md)",
           }}
         >
           <div
