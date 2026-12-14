@@ -35,7 +35,7 @@ import TopHeader from "./TopHeader";
 const EditorCanvas = dynamic(() => import("./EditorCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="flex flex-1 items-center justify-center bg-[#0b0d11] text-xs text-zinc-500">
+    <div className="flex flex-1 items-center justify-center bg-zinc-100 text-xs text-zinc-500 dark:bg-[#0b0d11] dark:text-zinc-500">
       Initializing studio canvas...
     </div>
   ),
@@ -451,7 +451,7 @@ export default function StudioShell() {
   }, [handleExportSheet, handleExportSingle, handleOpenFile, handleRevealLastExport]);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#090a0e] text-zinc-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-[#090a0e] dark:text-zinc-100">
       {/* Hidden browser file picker fallbacks */}
       <input
         ref={fileInputRef}
