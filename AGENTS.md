@@ -8,10 +8,34 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+
+
+# Agent Instructions & Git Workflow
+
+## Commit Cadence (Always Do)
+- **Commit frequently:** Create small, atomic commits after completing each distinct subtask, bug fix, or passing test—do not wait until the entire feature is finished.
+- **Stage selectively:** Review `git status` and `git diff` before committing to ensure no unrelated changes or temporary files are included.
+- **Commit immediately after verification:** Once a logical unit of code passes tests and linting, commit it right away before moving to the next step.
+
+## Verification Before Every Commit
+Run these commands and ensure they pass before executing `git commit`:
+- Test: `npm test` (replace with your test command, e.g., `pytest`)
+- Lint/Typecheck: `npm run lint`
+
+## Commit Message Format
+Use [Conventional Commits](https://conventionalcommits.org):
+- Format: `<type>(<scope>): <short imperative summary>`
+- Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`
+- Example: `feat(auth): add token refresh middleware`
+
+## Boundaries
+- **Never commit:** `.env` files, API keys, secrets, or large binary assets.
+- **Never push:** Leave pushing to remote (`git push`) and opening PRs to the user unless explicitly instructed.
+
 <!-- BEGIN:nextjs-agent-upgrade -->
 
 ## Next.js upgrade reminders
 
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
-
+<!-- END:nextjs-agent-upgrade -->
