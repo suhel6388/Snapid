@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Code2, Download, Menu, X } from "lucide-react";
+import ThemeToggleButton from "@/components/reui/c-button-61";
 import LandingImage from "./LandingImage";
 
 const NAV_LINKS = [
@@ -31,8 +32,8 @@ export default function Navbar() {
       className="sticky top-0 z-50 border-b backdrop-blur-md"
       style={{
         backgroundColor: scrolled
-          ? "rgba(7, 9, 13, 0.96)"
-          : "rgba(7, 9, 13, 0.88)",
+          ? "var(--land-nav-bg-scrolled)"
+          : "var(--land-nav-bg)",
         borderColor: scrolled ? "var(--land-border-strong)" : "var(--land-border)",
         boxShadow: scrolled ? "var(--land-shadow-sm)" : "none",
         transition:
@@ -89,6 +90,8 @@ export default function Navbar() {
 
         {/* Right: Actions */}
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
+
           <a
             href="https://github.com/suhel6388/Snapid"
             target="_blank"
@@ -108,21 +111,24 @@ export default function Navbar() {
           </a>
         </div>
 
-        {/* Mobile Hamburger */}
-        <button
-          type="button"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border md:hidden"
-          style={{
-            backgroundColor: "var(--land-surface-high)",
-            borderColor: "var(--land-border-strong)",
-            color: "var(--land-ink)",
-          }}
-        >
-          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        </button>
+        {/* Mobile Controls */}
+        <div className="flex items-center gap-1.5 md:hidden">
+          <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
+          <button
+            type="button"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border"
+            style={{
+              backgroundColor: "var(--land-surface-high)",
+              borderColor: "var(--land-border-strong)",
+              color: "var(--land-ink)",
+            }}
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}
