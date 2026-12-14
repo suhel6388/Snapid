@@ -162,3 +162,41 @@ test("landing page, studio route, and hero portrait assets export cleanly", () =
   assert.match(downloadSrc, /artifacts\/16046462823/);
   assert.match(downloadSrc, /artifacts\/16046556273/);
 });
+
+test("landing page images have optimized AVIF/WebP variants within strict size budgets", () => {
+  const variantBudgets = [
+    ["raw-400.avif", 25_000],
+    ["raw-800.avif", 50_000],
+    ["raw-400.webp", 30_000],
+    ["raw-800.webp", 65_000],
+    ["raw.jpg", 120_000],
+    ["passport-400.avif", 25_000],
+    ["passport-785.avif", 45_000],
+    ["passport-400.webp", 30_000],
+    ["passport-785.webp", 50_000],
+    ["passport.png", 160_000],
+    ["sheet-400.avif", 25_000],
+    ["sheet-800.avif", 45_000],
+    ["sheet-400.webp", 30_000],
+    ["sheet-800.webp", 50_000],
+    ["sheet.jpg", 80_000],
+    ["brand-mark-64.webp", 10_000],
+  ];
+
+  for (const [filename, maxBytes] of variantBudgets) {
+    for (const dir of ["public", "out"]) {
+      const full = path.join(root, dir, "images", filename);
+      assert.equal(fs.existsSync(full), true, `Missing optimized image: ${dir}/images/${filename}`);
+      const size = fs.statSync(full).size;
+      assert.ok(
+        size > 0 && size <= maxBytes,
+        `${dir}/images/${filename} size ${size}B exceeds budget ${maxBytes}B`
+      );
+    }
+  }
+
+  const indexHtml = fs.readFileSync(path.join(root, "out", "index.html"), "utf8");
+  assert.match(indexHtml, /type="image\/avif"/);
+  assert.match(indexHtml, /type="image\/webp"/);
+  assert.match(indexHtml, /fetchpriority="high"/i);
+});
