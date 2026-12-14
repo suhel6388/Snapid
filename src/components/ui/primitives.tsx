@@ -8,13 +8,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm shadow-indigo-950/50",
+          "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm shadow-indigo-950/20 dark:shadow-indigo-950/50",
         secondary:
-          "bg-zinc-800 text-zinc-100 hover:bg-zinc-700 border border-zinc-700/80",
+          "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 border border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 dark:border-zinc-700/80",
         outline:
-          "border border-zinc-700 bg-zinc-900/70 text-zinc-200 hover:bg-zinc-800 hover:text-white",
+          "border border-zinc-300 bg-white/80 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-white",
         ghost:
-          "text-zinc-300 hover:bg-zinc-800/80 hover:text-white",
+          "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800/80 dark:hover:text-white",
         destructive:
           "bg-red-600/90 text-white hover:bg-red-500",
       },
@@ -57,10 +57,14 @@ export const Badge = ({
   variant?: "default" | "success" | "warning" | "muted";
 }) => {
   const styles = {
-    default: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-    success: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-    warning: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-    muted: "bg-zinc-800 text-zinc-400 border-zinc-700",
+    default:
+      "bg-indigo-500/10 text-indigo-700 border-indigo-500/25 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30",
+    success:
+      "bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
+    warning:
+      "bg-amber-500/10 text-amber-700 border-amber-500/25 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+    muted:
+      "bg-zinc-100 text-zinc-600 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700",
   };
   return (
     <span
@@ -86,14 +90,14 @@ export const Label = ({
 }) => (
   <label
     htmlFor={htmlFor}
-    className={cn("text-[11px] font-medium text-zinc-400", className)}
+    className={cn("text-[11px] font-medium text-zinc-600 dark:text-zinc-400", className)}
   >
     {children}
   </label>
 );
 
 export const Separator = ({ className }: { className?: string }) => (
-  <div className={cn("h-px w-full bg-zinc-800/90", className)} />
+  <div className={cn("h-px w-full bg-zinc-200 dark:bg-zinc-800/90", className)} />
 );
 
 export const Input = React.forwardRef<
@@ -103,7 +107,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      "h-8 w-full rounded-md border border-zinc-700/80 bg-zinc-900 px-2.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-indigo-500 focus:outline-none",
+      "h-8 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-700/80 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500",
       className
     )}
     {...props}
@@ -132,9 +136,9 @@ export const SliderControl = ({
 }) => (
   <div className="space-y-1.5">
     <div className="flex items-center justify-between text-[11px]">
-      <span className="text-zinc-300 font-medium">{label}</span>
+      <span className="text-zinc-700 dark:text-zinc-300 font-medium">{label}</span>
       <div className="flex items-center gap-2">
-        <span className="tabular-nums text-zinc-400">
+        <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
           {value}
           {unit}
         </span>
@@ -142,7 +146,7 @@ export const SliderControl = ({
           <button
             type="button"
             onClick={onReset}
-            className="text-[10px] text-zinc-500 hover:text-zinc-200 cursor-pointer"
+            className="text-[10px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
           >
             Reset
           </button>
@@ -156,7 +160,7 @@ export const SliderControl = ({
       step={step}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-800 accent-indigo-500"
+      className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 dark:bg-zinc-800 accent-indigo-500"
     />
   </div>
 );
@@ -177,10 +181,10 @@ export const SwitchControl = ({
     role="switch"
     aria-checked={checked}
     onClick={() => onChange(!checked)}
-    className="flex w-full items-center justify-between gap-3 rounded-lg border border-zinc-800/80 bg-zinc-900/60 px-3 py-2 text-left hover:border-zinc-700 transition-colors cursor-pointer"
+    className="flex w-full items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-left hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700 transition-colors cursor-pointer"
   >
     <div className="min-w-0">
-      <div className="text-xs font-medium text-zinc-200">{label}</div>
+      <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">{label}</div>
       {description && (
         <div className="text-[11px] text-zinc-500 truncate">{description}</div>
       )}
@@ -188,7 +192,7 @@ export const SwitchControl = ({
     <span
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-        checked ? "bg-indigo-600" : "bg-zinc-700"
+        checked ? "bg-indigo-600" : "bg-zinc-300 dark:bg-zinc-700"
       )}
     >
       <span
