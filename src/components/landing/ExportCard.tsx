@@ -1,6 +1,6 @@
 import React from "react";
-import Image from "next/image";
 import { Download, Printer } from "lucide-react";
+import LandingImage from "./LandingImage";
 
 const EXPORT_FORMATS = ["PNG", "JPEG", "PDF"];
 
@@ -44,8 +44,8 @@ export default function ExportCard() {
             borderColor: "var(--land-border)",
           }}
         >
-          <Image
-            src="/images/passport.png"
+          <LandingImage
+            asset="passport"
             alt="Final passport-size photo on white background"
             fill
             sizes="140px"
@@ -63,8 +63,8 @@ export default function ExportCard() {
           }}
         >
           <div className="relative flex-1 min-h-[110px] w-full overflow-hidden rounded-lg border bg-white" style={{ borderColor: "var(--land-border)" }}>
-            <Image
-              src="/images/sheet.jpg"
+            <LandingImage
+              asset="sheet"
               alt="4×6 printable passport photo sheet preview"
               fill
               sizes="160px"
