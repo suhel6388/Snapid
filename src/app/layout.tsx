@@ -34,14 +34,26 @@ export const metadata: Metadata = {
   },
 };
 
+const themeInitScript = `(() => {
+  try {
+    const saved = window.localStorage.getItem("snapid-theme");
+    const theme = saved === "light" ? "light" : "dark";
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+  } catch {}
+})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
@@ -50,7 +62,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased bg-[#0B0E13] text-[#E0E2EA] selection:bg-[#3595EA] selection:text-[#00152A]">
+      <body className="antialiased bg-[#f8fafc] text-[#0f172a] dark:bg-[#0B0E13] dark:text-[#E0E2EA] selection:bg-[#3595EA] selection:text-white dark:selection:text-[#00152A]">
         {children}
       </body>
     </html>
