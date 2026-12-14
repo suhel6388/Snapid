@@ -159,7 +159,7 @@ export default function PrintSheetCanvas({
 
   if (!photo) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#0b0d11] p-6">
+      <div className="flex flex-1 items-center justify-center bg-zinc-100 p-6 dark:bg-[#0b0d11]">
         <div className="text-center">
           <Image
             src="/brand-mark.png"
@@ -168,7 +168,7 @@ export default function PrintSheetCanvas({
             height={48}
             className="mx-auto mb-3 h-12 w-12 object-contain"
           />
-          <p className="mt-2 text-sm font-medium text-zinc-300">
+          <p className="mt-2 text-sm font-medium text-zinc-700 dark:text-zinc-300">
             Load a portrait to preview the printable sheet
           </p>
           <button
@@ -184,19 +184,19 @@ export default function PrintSheetCanvas({
   }
 
   return (
-    <div className="relative flex flex-1 flex-col items-center justify-center overflow-auto bg-[#0b0d11] p-8">
-      <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/85 px-2.5 py-1.5 text-[11px] text-zinc-300">
-        <Printer className="h-3.5 w-3.5 text-indigo-400" />
-        <span className="font-semibold text-zinc-100">{paper.name}</span>
-        <span className="text-zinc-600">•</span>
-        <span className="tabular-nums text-zinc-400">
+    <div className="relative flex flex-1 flex-col items-center justify-center overflow-auto bg-zinc-100 p-8 dark:bg-[#0b0d11]">
+      <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/90 px-2.5 py-1.5 text-[11px] text-zinc-700 shadow-xs dark:border-zinc-800 dark:bg-zinc-950/85 dark:text-zinc-300 dark:shadow-none">
+        <Printer className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{paper.name}</span>
+        <span className="text-zinc-400 dark:text-zinc-600">•</span>
+        <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
           {layout.paperWidthMm.toFixed(1)} × {layout.paperHeightMm.toFixed(1)} mm ·{" "}
           {layout.placements.length} / {layout.maxCopies} photos ({layout.columns}×
           {layout.rows})
         </span>
       </div>
 
-      <div className="flex items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 shadow-2xl">
+      <div className="flex items-center justify-center rounded-xl border border-zinc-200 bg-white/80 p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950/60">
         <canvas
           ref={previewCanvasRef}
           className="max-h-[calc(100vh-12rem)] max-w-full rounded bg-white shadow-xl"
