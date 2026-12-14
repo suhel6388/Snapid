@@ -11,6 +11,8 @@ export type TextShimmerWaveProps = {
   charClassName?: string;
   baseColor?: string;
   gradientColor?: string;
+  lightBaseColor?: string;
+  lightGradientColor?: string;
   duration?: number;
   zDistance?: number;
   xDistance?: number;
@@ -53,6 +55,8 @@ export function TextShimmerWave({
   charClassName,
   baseColor: customBaseColor,
   gradientColor: customGradientColor,
+  lightBaseColor,
+  lightGradientColor,
   duration = 1,
   zDistance = 10,
   xDistance = 2,
@@ -71,8 +75,12 @@ export function TextShimmerWave({
     getIsDarkServerSnapshot,
   );
 
-  const baseColor = customBaseColor ?? (isDark ? "#71717a" : "#a1a1aa");
-  const gradientColor = customGradientColor ?? (isDark ? "#ffffff" : "#000000");
+  const baseColor = isDark
+    ? (customBaseColor ?? "#71717a")
+    : (lightBaseColor ?? "#334155");
+  const gradientColor = isDark
+    ? (customGradientColor ?? "#ffffff")
+    : (lightGradientColor ?? "#0f172a");
 
   if (prefersReducedMotion) {
     const StaticComponent = Component;
