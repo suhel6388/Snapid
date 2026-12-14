@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { CheckCircle2, Crop, ScanFace, Sparkles } from "lucide-react";
+import LandingImage from "./LandingImage";
 
 const BG_SWATCHES = [
   { id: "white", label: "White", color: "#ffffff" },
@@ -57,8 +57,8 @@ export default function ProcessingCard({ isActive = false }: { isActive?: boolea
         }}
       >
         {/* Clean isolated portrait */}
-        <Image
-          src="/images/passport.png"
+        <LandingImage
+          asset="passport"
           alt="Isolated portrait on clean passport background"
           fill
           sizes="(max-width: 768px) 300px, 280px"
@@ -68,8 +68,8 @@ export default function ProcessingCard({ isActive = false }: { isActive?: boolea
 
         {/* Original backdrop layer cycling smoothly out to reveal clean background */}
         <div className="animate-snapid-bg-cycle pointer-events-none absolute inset-0">
-          <Image
-            src="/images/raw.jpg"
+          <LandingImage
+            asset="raw"
             alt="Original uploaded photo transitioning to clean passport background"
             fill
             sizes="(max-width: 768px) 300px, 280px"
