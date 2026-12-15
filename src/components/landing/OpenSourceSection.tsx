@@ -37,9 +37,10 @@ export default function OpenSourceSection() {
                   className="max-w-xl text-base leading-relaxed sm:text-lg"
                   style={{ color: "var(--land-ink-muted)" }}
                 >
-                  Snapid is free to use and source-available on GitHub so you
-                  can inspect the code, verify privacy, and submit improvements.
-                  Copying or republishing the product is prohibited under our
+                  Snapid is free for personal use and source-available on GitHub
+                  so you can inspect the code, verify privacy, and submit
+                  improvements. Only the creator may distribute or monetize
+                  Snapid; copying or republishing is prohibited under our
                   custom license.
                 </p>
 
