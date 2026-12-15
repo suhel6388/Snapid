@@ -44,7 +44,7 @@ export default function Navbar() {
     >
       <div className="landing-container flex h-16 items-center justify-between gap-6">
         {/* Left: Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/" className="flex items-start gap-2.5 shrink-0">
           <LandingImage
             asset="brand-mark"
             alt="Snapid logo"
