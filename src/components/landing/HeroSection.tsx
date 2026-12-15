@@ -75,18 +75,17 @@ export default function HeroSection() {
             >
               Your passport photo
             </TextShimmerWave>
-            <TextShimmerWave
+             <TextShimmerWave
               as="span"
-              className="snapid-neon-text block mt-1.5"
-              baseColor="#ffffffff"
-              gradientColor="#dbf22dff"
-              lightBaseColor="#0284C7"
-              lightGradientColor="#2563EB"
+              baseColor="#CBD5E1"
+              gradientColor="#bba8d5ff"
+              lightBaseColor="#173257ff"
+              lightGradientColor="#0F172A"
               duration={1.4}
               spread={1.2}
-              zDistance={8}
-              scaleDistance={1.08}
-              rotateYDistance={14}
+              zDistance={6}
+              scaleDistance={1.06}
+              rotateYDistance={12}
             >
               Made in minutes.
             </TextShimmerWave>
