@@ -48,6 +48,11 @@ import {
   toMillimeters,
   toPixels,
 } from "@/lib/templates";
+import { checkForAppUpdates } from "@/lib/tauri-bridge";
+import {
+  type UpdateCheckResult,
+  setSkippedVersion,
+} from "@/lib/version";
 
 export type StudioTool =
   | "move"
@@ -105,6 +110,9 @@ interface StudioState {
   inspectorTab: InspectorTab;
   showGuides: boolean;
   showShortcutsModal: boolean;
+  showUpdateModal: boolean;
+  updateInfo: UpdateCheckResult | null;
+  isCheckingUpdates: boolean;
   canvasZoom: number;
 
   // Template & Custom Dimensions
@@ -144,6 +152,13 @@ interface StudioState {
   setInspectorTab: (tab: InspectorTab) => void;
   setShowGuides: (show: boolean) => void;
   setShowShortcutsModal: (show: boolean) => void;
+  setShowUpdateModal: (show: boolean) => void;
+  checkForUpdates: (options?: {
+    force?: boolean;
+    currentVersion?: string;
+    platform?: string;
+  }) => Promise<UpdateCheckResult>;
+  skipAvailableUpdate: () => void;
   setCanvasZoom: (zoom: number) => void;
 
   setTemplateId: (id: string) => void;
@@ -274,6 +289,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   inspectorTab: "template",
   showGuides: true,
   showShortcutsModal: false,
+  showUpdateModal: false,
+  updateInfo: null,
+  isCheckingUpdates: false,
   canvasZoom: 1,
 
   templateId: "india-passport",
@@ -805,6 +823,44 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setPaperLandscape: (paperLandscape) => set({ paperLandscape }),
   setSheetSettings: (patch) => set((s) => ({ ...s, ...patch })),
   setExportSettings: (patch) => set((s) => ({ ...s, ...patch })),
+  setShowUpdateModal: (showUpdateModal) => set({ showUpdateModal }),
+  checkForUpdates: async (options) => {
+    set({ isCheckingUpdates: true });
+    try {
+      const result = await checkForAppUpdates(options);
+      set({ updateInfo: result, isCheckingUpdates: false });
+      return result;
+    } catch {
+      set({ isCheckingUpdates: false });
+      return (
+        get().updateInfo ?? {
+          status: "offline",
+          currentVersion: options?.currentVersion ?? "1.0.0",
+          latestVersion: null,
+          releaseName: null,
+          releaseUrl: "https://github.com/suhel6388/Snapid/releases/latest",
+          downloadUrl: "https://github.com/suhel6388/Snapid/releases/latest",
+          releaseNotes: null,
+          publishedAt: null,
+          assets: [],
+          checkedAt: Date.now(),
+          skipped: false,
+        }
+      );
+    }
+  },
+  skipAvailableUpdate: () => {
+    const info = get().updateInfo;
+    if (info?.latestVersion) {
+      setSkippedVersion(info.latestVersion);
+      set({
+        updateInfo: { ...info, skipped: true },
+        showUpdateModal: false,
+      });
+    } else {
+      set({ showUpdateModal: false });
+    }
+  },
 }));
 
 export function getActiveTemplateSpec(state: Pick<
