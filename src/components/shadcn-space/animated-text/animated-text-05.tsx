@@ -45,7 +45,7 @@ function getIsDarkSnapshot() {
 }
 
 function getIsDarkServerSnapshot() {
-  return true;
+  return false;
 }
 
 export function TextShimmerWave({

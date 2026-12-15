@@ -37,7 +37,15 @@ export const metadata: Metadata = {
 const themeInitScript = `(() => {
   try {
     const saved = window.localStorage.getItem("snapid-theme");
-    const theme = saved === "light" ? "light" : "dark";
+    const systemDark =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const theme =
+      saved === "light" || saved === "dark"
+        ? saved
+        : systemDark
+          ? "dark"
+          : "light";
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
     root.dataset.theme = theme;
@@ -51,7 +59,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
