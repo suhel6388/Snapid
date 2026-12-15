@@ -63,17 +63,7 @@ export default function Navbar() {
           >
             Snapid
           </span>
-          <span
-            className="hidden sm:inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium"
-            style={{
-              fontFamily: "var(--land-font-mono)",
-              backgroundColor: "var(--land-surface-mid)",
-              borderColor: "var(--land-border-strong)",
-              color: "var(--land-ink-muted)",
-            }}
-          >
-            Open Source
-          </span>
+       
         </Link>
 
         {/* Center: Desktop Nav Links */}
