@@ -48,7 +48,6 @@ const EditorCanvas = dynamic(() => import("./EditorCanvas"), {
 
 export default function StudioShell() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const clothInputRef = useRef<HTMLInputElement>(null);
   const [runtimeInfo, setRuntimeInfo] = useState<AppRuntimeInfo>({
     isTauri: false,
     appName: "Passport Photo Studio",
@@ -59,7 +58,6 @@ export default function StudioShell() {
 
   const viewMode = useStudioStore((s) => s.viewMode);
   const setPhoto = useStudioStore((s) => s.setPhoto);
-  const setCustomClothPhoto = useStudioStore((s) => s.setCustomClothPhoto);
   const setExportSettings = useStudioStore((s) => s.setExportSettings);
 
   useEffect(() => {
@@ -120,11 +118,6 @@ export default function StudioShell() {
   const handleOpenFile = useCallback(
     () => pickImageFile(setPhoto, fileInputRef),
     [pickImageFile, setPhoto]
-  );
-
-  const handleOpenClothFile = useCallback(
-    () => pickImageFile(setCustomClothPhoto, clothInputRef),
-    [pickImageFile, setCustomClothPhoto]
   );
 
   const handleBrowserInput = async (
@@ -404,9 +397,6 @@ export default function StudioShell() {
       } else if (key === "r") {
         useStudioStore.getState().setActiveTool("brush-restore");
         useStudioStore.getState().setInspectorTab("background");
-      } else if (key === "c") {
-        useStudioStore.getState().setActiveTool("attire");
-        useStudioStore.getState().setInspectorTab("attire");
       } else if (key === "a") {
         useStudioStore.getState().setActiveTool("adjust");
         useStudioStore.getState().setInspectorTab("adjust");
@@ -497,19 +487,12 @@ export default function StudioShell() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-[#090a0e] dark:text-zinc-100">
-      {/* Hidden browser file picker fallbacks */}
+      {/* Hidden browser file picker fallback */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/bmp"
         onChange={(e) => handleBrowserInput(e, setPhoto)}
-        className="hidden"
-      />
-      <input
-        ref={clothInputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/bmp"
-        onChange={(e) => handleBrowserInput(e, setCustomClothPhoto)}
         className="hidden"
       />
 
@@ -529,8 +512,6 @@ export default function StudioShell() {
         )}
 
         <RightInspector
-          onOpenSubjectFile={handleOpenFile}
-          onOpenClothFile={handleOpenClothFile}
           onExportSingle={handleExportSingle}
           onExportSheet={handleExportSheet}
           onPickOutputFolder={handlePickOutputFolder}
