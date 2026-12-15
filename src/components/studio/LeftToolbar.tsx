@@ -7,7 +7,6 @@ import {
   Eraser,
   Paintbrush,
   SlidersHorizontal,
-  Shirt,
   Grid3X3,
   RotateCcw,
   RotateCw,
@@ -72,16 +71,6 @@ export default function LeftToolbar() {
       onClickExtra: () => {
         setViewMode("editor");
         setInspectorTab("background");
-      },
-    },
-    {
-      id: "attire",
-      label: "Cloth",
-      shortcut: "C",
-      icon: Shirt,
-      onClickExtra: () => {
-        setViewMode("editor");
-        setInspectorTab("attire");
       },
     },
     {
