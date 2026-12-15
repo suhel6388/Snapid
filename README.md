@@ -117,6 +117,7 @@ Automated cross-platform builds are also configured in `.github/workflows/build.
 
 Copyright © 2026 Snapid (`suhel6388`). All rights reserved.
 
-Snapid is **source-available** under the custom [Snapid Source-Available Custom License (v1.0)](./LICENSE):
-- **Allowed:** Personal/studio use of official releases, reading the source code for security/privacy verification, and submitting Pull Requests back to `suhel6388/Snapid`.
-- **Prohibited:** Copying, cloning, re-uploading, mirroring, rebranding, or redistributing Snapid (or derivatives) to GitHub or any other platform without prior written permission from the author.
+Snapid is **source-available** under the [Snapid Proprietary Source-Available License (v1.1)](./LICENSE):
+- **Allowed (Non-Commercial):** Personal non-commercial use of official releases, reading the source code for security/privacy verification, and submitting Pull Requests back to `suhel6388/Snapid`.
+- **Exclusive to Author:** Only the creator (`suhel6388`) holds the right to distribute, monetize, sell, or earn revenue from Snapid.
+- **Prohibited:** Copying, cloning, re-uploading, mirroring, redistributing, rebranding, or commercially exploiting Snapid (or derivatives) on GitHub or any other platform without a signed commercial license from the author.
