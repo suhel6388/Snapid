@@ -1,4 +1,5 @@
 import React from "react";
+import { APP_VERSION } from "@/lib/version";
 import LandingImage from "./LandingImage";
 
 const FOOTER_LINKS = [
@@ -74,12 +75,13 @@ export default function Footer() {
           }}
         >
           <span>Made with care for a more private world.</span>
-          <span
-            className="tabular-nums"
+          <div
+            className="flex items-center gap-3 tabular-nums"
             style={{ fontFamily: "var(--land-font-mono)" }}
           >
-            © {currentYear} Snapid
-          </span>
+            <span>v{APP_VERSION}</span>
+            <span>© {currentYear} Snapid</span>
+          </div>
         </div>
       </div>
     </footer>
