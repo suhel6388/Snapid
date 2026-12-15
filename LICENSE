@@ -1,0 +1,55 @@
+Snapid Source-Available Custom License (Version 1.0)
+Copyright (c) 2026 Snapid (https://github.com/suhel6388/Snapid). All Rights Reserved.
+
+1. DEFINITIONS
+- "Software" means the Snapid application, source code, build scripts, user
+  interface designs, documentation, icons, brand marks, and related files
+  distributed in or from the Official Repository.
+- "Licensor" means the copyright holder and creator of Snapid (suhel6388).
+- "Official Repository" means https://github.com/suhel6388/Snapid.
+
+2. PERMITTED USES
+Subject to strict compliance with all terms of this License, Licensor grants
+you a limited, revocable, non-exclusive, non-transferable, non-sublicensable
+permission to:
+  a) Run & Use: Download and execute official prebuilt releases or compile the
+     Software solely for your own personal or internal studio use to create
+     passport and ID photos.
+  b) Inspect: View and read the source code in the Official Repository for
+     educational review, privacy/security verification, or auditing.
+  c) Contribute: Fork the Official Repository on GitHub solely as a temporary
+     workspace to prepare and submit Pull Requests back to the Official
+     Repository.
+
+3. STRICTLY PROHIBITED USES (NO COPYING OR REPUBLISHING)
+All rights not expressly granted in Section 2 are reserved by Licensor. Without
+prior express written permission signed by Licensor, you MUST NOT:
+  a) Copy, clone, mirror, re-upload, or push the Software, source code, or any
+     substantial portion or derivative of it to GitHub, GitLab, Bitbucket,
+     Codeberg, Gitee, or any other public or private source-code hosting
+     platform, package registry, or website as a standalone repository,
+     template, mirror, or competing product.
+  b) Redistribute, sell, rent, lease, sublicense, repackage, or distribute
+     modified or unmodified builds, installers, or web deployments of the
+     Software under the "Snapid" name or under any rebranded name.
+  c) Offer the Software or a derivative work as a hosted web service, SaaS,
+     API, desktop app, or mobile app for third parties.
+  d) Remove, obscure, or alter any copyright notice, trademark, brand asset,
+     attribution, or this LICENSE file.
+
+4. TERMINATION
+This License and any permissions granted under it terminate automatically and
+immediately if you breach any of its terms. Upon termination, you must destroy
+all copies and cease all use and distribution of the Software.
+
+5. NO WARRANTY & LIMITATION OF LIABILITY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT
+OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+6. PERMISSIONS & CONTACT
+For commercial licensing, redistribution permissions, or legal inquiries, open an
+inquiry via the Official Repository: https://github.com/suhel6388/Snapid/issues.

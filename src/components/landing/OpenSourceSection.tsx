@@ -30,16 +30,17 @@ export default function OpenSourceSection() {
                     color: "var(--land-ink)",
                   }}
                 >
-                  Built in the open. Made for everyone.
+                  Built in the open. Protected by license.
                 </h2>
 
                 <p
                   className="max-w-xl text-base leading-relaxed sm:text-lg"
                   style={{ color: "var(--land-ink-muted)" }}
                 >
-                  Snapid is free and open-source software. Explore the code,
-                  report issues, contribute improvements, and help make passport
-                  photo creation easier for everyone.
+                  Snapid is free to use and source-available on GitHub so you
+                  can inspect the code, verify privacy, and submit improvements.
+                  Copying or republishing the product is prohibited under our
+                  custom license.
                 </p>
 
                 <div className="pt-2 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -143,15 +144,26 @@ export default function OpenSourceSection() {
                     <GitBranch className="h-3.5 w-3.5" />
                     <span>branch: main</span>
                   </span>
-                  <a
-                    href="https://github.com/suhel6388/Snapid/pulls"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium hover:underline underline-offset-4"
-                    style={{ color: "var(--land-signal)" }}
-                  >
-                    Contributions welcome
-                  </a>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href="https://github.com/suhel6388/Snapid/blob/main/LICENSE"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium hover:underline underline-offset-4"
+                      style={{ color: "var(--land-primary)" }}
+                    >
+                      Custom License
+                    </a>
+                    <a
+                      href="https://github.com/suhel6388/Snapid/pulls"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium hover:underline underline-offset-4"
+                      style={{ color: "var(--land-signal)" }}
+                    >
+                      PRs welcome
+                    </a>
+                  </div>
                 </div>
               </article>
             </MotionReveal>

@@ -7,6 +7,7 @@ const FOOTER_LINKS = [
   { href: "#downloads", label: "Downloads", external: false },
   { href: "#privacy", label: "Privacy", external: false },
   { href: "https://github.com/suhel6388/Snapid", label: "GitHub", external: true },
+  { href: "https://github.com/suhel6388/Snapid/blob/main/LICENSE", label: "License", external: true },
   { href: "https://github.com/suhel6388/Snapid/issues", label: "Issues", external: true },
 ];
 
@@ -44,7 +45,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm leading-relaxed" style={{ color: "var(--land-ink-muted)" }}>
-              An open-source desktop application for creating professional
+              A source-available desktop application for creating professional
               passport and ID photos. Private, simple and completely offline.
             </p>
           </div>

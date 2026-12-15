@@ -14,7 +14,7 @@ import { TextShimmerWave } from "@/components/shadcn-space/animated-text/animate
 
 const TRUST_ITEMS = [
   { icon: ShieldCheck, text: "100% Offline Processing" },
-  { icon: LockOpen, text: "Free & Open Source" },
+  { icon: LockOpen, text: "Free & Source-Available" },
   { icon: Monitor, text: "Windows, macOS & Linux" },
 ];
 

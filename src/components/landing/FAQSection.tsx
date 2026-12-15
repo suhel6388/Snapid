@@ -7,7 +7,7 @@ import MotionReveal from "./MotionReveal";
 const FAQS = [
   {
     q: "Is Snapid free?",
-    a: "Yes. Snapid is 100% free and open-source software with no subscriptions, watermarks, or usage limits.",
+    a: "Yes. Snapid is 100% free to use for personal and studio passport photos with no subscriptions, watermarks, or usage limits.",
   },
   {
     q: "Does Snapid work without an internet connection?",
@@ -34,8 +34,8 @@ const FAQS = [
     a: "Snapid provides native desktop packages for Windows (.exe and .msi), macOS (universal .dmg for Apple Silicon and Intel), and Linux (.AppImage and .deb).",
   },
   {
-    q: "Can I contribute to the project?",
-    a: "Yes. Snapid is open source on GitHub at github.com/suhel6388/Snapid. You can report issues, suggest templates, or submit pull requests.",
+    q: "What is Snapid's license and can I contribute?",
+    a: "Snapid is source-available on GitHub at github.com/suhel6388/Snapid under a custom license: you can inspect the code, report issues, and submit pull requests, while copying, mirroring, or republishing the product to GitHub or elsewhere without written permission is prohibited.",
   },
 ];
 

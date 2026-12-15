@@ -62,8 +62,8 @@ export default function DownloadSection() {
               className="text-base leading-relaxed sm:text-lg"
               style={{ color: "var(--land-ink-muted)" }}
             >
-              Get Snapid for your operating system. Free, open source, and ready
-              to use.
+              Get Snapid for your operating system. Free to use, source-available,
+              and ready offline.
             </p>
           </div>
         </MotionReveal>

@@ -29,11 +29,11 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Snapid — Free Open-Source Passport Photo Studio",
+  title: "Snapid — Free Offline Passport Photo Studio",
   description:
     "Your passport photos. Perfectly prepared. Completely private. Create compliant Indian and international passport photos and 300 DPI print sheets offline on Windows, macOS, and Linux.",
   openGraph: {
-    title: "Snapid — Free Open-Source Passport Photo Studio",
+    title: "Snapid — Free Offline Passport Photo Studio",
     description:
       "Create professional passport and ID photos right from your desktop. Remove backgrounds, align portraits, and export print-ready sheets — all privately on your device.",
     type: "website",

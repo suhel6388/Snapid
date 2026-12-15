@@ -112,3 +112,11 @@ TAURI_MODE=dev docker compose up tauri
 ```
 
 Automated cross-platform builds are also configured in `.github/workflows/build.yml`.
+
+## License
+
+Copyright © 2026 Snapid (`suhel6388`). All rights reserved.
+
+Snapid is **source-available** under the custom [Snapid Source-Available Custom License (v1.0)](./LICENSE):
+- **Allowed:** Personal/studio use of official releases, reading the source code for security/privacy verification, and submitting Pull Requests back to `suhel6388/Snapid`.
+- **Prohibited:** Copying, cloning, re-uploading, mirroring, rebranding, or redistributing Snapid (or derivatives) to GitHub or any other platform without prior written permission from the author.

@@ -32,7 +32,7 @@ const TRUST_POINTS = [
   },
   {
     icon: Terminal,
-    title: "Open-Source Code",
+    title: "Public Source Code",
     detail: "Inspect every line of the Next.js, Tauri, and Rust codebase.",
     accent: "primary" as const,
   },

@@ -3,6 +3,7 @@ name = "passport-photo-studio"
 version = "1.0.0"
 description = "Offline-first cross-platform desktop studio for passport and ID photos"
 authors = ["Snapid"]
+license-file = "../LICENSE"
 edition = "2021"
 
 [lib]

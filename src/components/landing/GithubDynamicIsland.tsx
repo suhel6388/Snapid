@@ -11,7 +11,7 @@ const MORPH_INTERVAL_MS = 2400;
 
 const MORPH_STATES = [
   { key: "github", label: "GitHub", showStar: false },
-  { key: "opensource", label: "Open Source", showStar: false },
+  { key: "source", label: "Source Code", showStar: false },
   { key: "star", label: "Star", showStar: true },
 ] as const;
 
@@ -64,7 +64,7 @@ export default function GithubDynamicIsland() {
         href={REPO_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Snapid on GitHub — Open Source, Star repository"
+        aria-label="Snapid on GitHub — Source code, Star repository"
         onPointerEnter={(e) => {
           if (e.pointerType === "mouse") {
             const box = e.currentTarget.getBoundingClientRect();

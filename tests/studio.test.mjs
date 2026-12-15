@@ -249,3 +249,19 @@ test("transparent @reui/c-button-61 theme toggle is wired across landing and des
     assert.match(html, /snapid-theme/);
   }
 });
+
+test("custom source-available anti-copy LICENSE is present and wired", () => {
+  const licenseTxt = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
+  assert.match(licenseTxt, /Snapid Source-Available Custom License/);
+  assert.match(licenseTxt, /STRICTLY PROHIBITED USES/);
+  assert.match(licenseTxt, /GitHub/);
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
+
+  const cargo = fs.readFileSync(path.join(root, "src-tauri", "Cargo.toml"), "utf8");
+  assert.match(cargo, /license-file\s*=\s*"\.\.\/LICENSE"/);
+
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /Snapid Source-Available Custom License/);
+});

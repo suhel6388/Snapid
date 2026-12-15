@@ -2,6 +2,7 @@
   "name": "passport-photo-studio",
   "version": "1.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Offline-first cross-platform desktop studio for passport & ID photos powered by Tauri 2, Next.js, and local ONNX AI models.",
   "scripts": {
     "dev": "node scripts/copy-ort-assets.mjs && node scripts/ensure-default-model.mjs && next dev",
