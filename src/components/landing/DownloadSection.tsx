@@ -4,11 +4,11 @@ import LandingButton from "@/components/reui/c-button-30";
 import MotionReveal from "./MotionReveal";
 
 const WINDOWS_ARTIFACT_URL =
-  "https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16045553647";
+  "https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892460733";
 const MACOS_ARTIFACT_URL =
-  "https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16046462823";
+  "https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892094180";
 const LINUX_ARTIFACT_URL =
-  "https://github.com/suhel6388/Snapid/actions/runs/47789573049/artifacts/16046556273";
+  "https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892155763";
 
 function WindowsIcon() {
   return (
