@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,26 +15,16 @@ import {
   Palette,
   Printer,
   RotateCcw,
-  Shirt,
   Sliders,
   Sparkles,
   Trash2,
-  Wand2,
 } from "lucide-react";
-import {
-  ATTIRE_PRESETS,
-  type AttirePresetId,
-  getAttirePreset,
-} from "@/lib/attire-presets";
 import { isWebGpuSupported } from "@/lib/bg-removal";
 import { ADJUSTMENT_PRESETS } from "@/lib/image-processing";
 import {
-  ATTIRE_MODELS,
-  type AttireModelId,
   BUNDLED_MODELS,
   type BgModelId,
   type ExecutionBackend,
-  getAttireModelSpec,
   getModelSpec,
 } from "@/lib/models";
 import {
@@ -63,8 +52,6 @@ import {
 } from "@/components/ui/primitives";
 
 interface RightInspectorProps {
-  onOpenSubjectFile?: () => void;
-  onOpenClothFile?: () => void;
   onExportSingle: () => void;
   onExportSheet: () => void;
   onPickOutputFolder: () => void;
@@ -74,8 +61,6 @@ interface RightInspectorProps {
 }
 
 export default function RightInspector({
-  onOpenSubjectFile,
-  onOpenClothFile,
   onExportSingle,
   onExportSheet,
   onPickOutputFolder,
@@ -135,34 +120,6 @@ export default function RightInspector({
   const downloadModel = useStudioStore((s) => s.downloadModel);
   const deleteDownloadedModel = useStudioStore((s) => s.deleteDownloadedModel);
 
-  // Attire AI state
-  const attireModelId = useStudioStore((s) => s.attireModelId);
-  const attireModelAvailability = useStudioStore((s) => s.attireModelAvailability);
-  const downloadingAttireModelId = useStudioStore((s) => s.downloadingAttireModelId);
-  const attireDownloadProgress = useStudioStore((s) => s.attireDownloadProgress);
-  const attireDownloadError = useStudioStore((s) => s.attireDownloadError);
-  const isProcessingAttire = useStudioStore((s) => s.isProcessingAttire);
-  const attireError = useStudioStore((s) => s.attireError);
-  const attireLastBackend = useStudioStore((s) => s.attireLastBackend);
-  const attireLastMs = useStudioStore((s) => s.attireLastMs);
-  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
-  const customClothPhoto = useStudioStore((s) => s.customClothPhoto);
-  const extractedGarment = useStudioStore((s) => s.extractedGarment);
-  const attireSettings = useStudioStore((s) => s.attireSettings);
-
-  const setAttireModelId = useStudioStore((s) => s.setAttireModelId);
-  const clearCustomClothPhoto = useStudioStore((s) => s.clearCustomClothPhoto);
-  const checkAttireModels = useStudioStore((s) => s.checkAttireModels);
-  const downloadAttireModel = useStudioStore((s) => s.downloadAttireModel);
-  const deleteDownloadedAttireModel = useStudioStore(
-    (s) => s.deleteDownloadedAttireModel
-  );
-  const runAttireAutoFit = useStudioStore((s) => s.runAttireAutoFit);
-  const runUploadedClothTryOn = useStudioStore((s) => s.runUploadedClothTryOn);
-  const selectAttirePreset = useStudioStore((s) => s.selectAttirePreset);
-  const updateAttireSettings = useStudioStore((s) => s.updateAttireSettings);
-  const resetAttirePlacement = useStudioStore((s) => s.resetAttirePlacement);
-
   // Adjustments & Transform
   const transform = useStudioStore((s) => s.transform);
   const adjustments = useStudioStore((s) => s.adjustments);
@@ -192,9 +149,8 @@ export default function RightInspector({
 
   useEffect(() => {
     checkModels();
-    checkAttireModels();
     isWebGpuSupported().then(setWebGpuAvailable);
-  }, [checkModels, checkAttireModels]);
+  }, [checkModels]);
 
   const templateSpec = useMemo(
     () =>
@@ -246,7 +202,6 @@ export default function RightInspector({
   }[] = [
     { id: "template", label: "Size", icon: Layers },
     { id: "background", label: "AI BG", icon: Sparkles },
-    { id: "attire", label: "Cloth", icon: Shirt },
     { id: "adjust", label: "Adjust", icon: Sliders },
     { id: "export", label: "Export", icon: Download },
   ];
@@ -256,16 +211,10 @@ export default function RightInspector({
   const isDownloadingActive = downloadingModelId === modelId;
   const isModelReady = activeModelStatus?.available ?? activeModelSpec.bundled;
 
-  const activeAttireModelSpec = getAttireModelSpec(attireModelId);
-  const activeAttireModelStatus = attireModelAvailability?.[attireModelId];
-  const isDownloadingAttire = downloadingAttireModelId === attireModelId;
-  const isAttireModelReady = activeAttireModelStatus?.available ?? false;
-  const activeAttirePreset = getAttirePreset(attireSettings.presetId);
-
   return (
     <aside className="flex w-80 lg:w-[356px] shrink-0 flex-col border-l border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#101217]">
       {/* Tab Bar */}
-      <div className="grid grid-cols-5 border-b border-zinc-200 dark:border-zinc-800/90 bg-zinc-100 dark:bg-[#0d0f13] p-1">
+      <div className="grid grid-cols-4 border-b border-zinc-200 dark:border-zinc-800/90 bg-zinc-100 dark:bg-[#0d0f13] p-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = inspectorTab === tab.id;
@@ -713,517 +662,6 @@ export default function RightInspector({
                   onChange={(e) => setBackgroundColor(e.target.value)}
                   placeholder="#FFFFFF"
                 />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ================= CLOTH / ATTIRE TAB ================= */}
-        {inspectorTab === "attire" && (
-          <>
-            {/* Hugging Face Optional Cloth Model Picker */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="attire-model-select">Hugging Face Cloth Model</Label>
-                {isAttireModelReady ? (
-                  <Badge variant="success">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Downloaded
-                  </Badge>
-                ) : (
-                  <Badge variant="warning">
-                    <AlertTriangle className="h-3 w-3" />
-                    Not Downloaded
-                  </Badge>
-                )}
-              </div>
-
-              <select
-                id="attire-model-select"
-                value={attireModelId}
-                onChange={(e) => setAttireModelId(e.target.value as AttireModelId)}
-                className="h-9 w-full rounded-lg border border-zinc-300 dark:border-zinc-700/80 bg-white dark:bg-zinc-900 px-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:border-indigo-500 focus:outline-none"
-              >
-                {ATTIRE_MODELS.map((m) => {
-                  const st = attireModelAvailability?.[m.id];
-                  const tag = st?.available
-                    ? "Downloaded"
-                    : `Download ${m.sizeLabel}`;
-                  return (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({tag})
-                    </option>
-                  );
-                })}
-              </select>
-
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/90 dark:bg-zinc-900/50 p-3 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                    {activeAttireModelSpec.shortName}
-                  </span>
-                  <Badge variant="muted">{activeAttireModelSpec.badge}</Badge>
-                </div>
-                <p className="text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">
-                  {activeAttireModelSpec.description}
-                </p>
-                <div className="text-[10px] font-mono text-zinc-500">
-                  hf.co/{activeAttireModelSpec.repoId}
-                </div>
-
-                {!isAttireModelReady && (
-                  <div className="space-y-2 pt-0.5">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="w-full"
-                      disabled={Boolean(downloadingAttireModelId)}
-                      onClick={() => downloadAttireModel(attireModelId)}
-                    >
-                      {isDownloadingAttire ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <CloudDownload className="h-3.5 w-3.5" />
-                      )}
-                      <span>
-                        {isDownloadingAttire
-                          ? `Downloading (${attireDownloadProgress?.percent ?? 0}%)...`
-                          : `Download from Hugging Face (${activeAttireModelSpec.sizeLabel})`}
-                      </span>
-                    </Button>
-
-                    {isDownloadingAttire && attireDownloadProgress && (
-                      <div className="space-y-1">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                          <div
-                            className="h-full rounded-full bg-indigo-500 transition-all duration-200"
-                            style={{ width: `${attireDownloadProgress.percent}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[10px] tabular-nums text-zinc-600 dark:text-zinc-400">
-                          <span>
-                            {(attireDownloadProgress.downloadedBytes / 1024 / 1024).toFixed(1)} MB
-                            {attireDownloadProgress.totalBytes
-                              ? ` / ${(attireDownloadProgress.totalBytes / 1024 / 1024).toFixed(1)} MB`
-                              : ""}
-                          </span>
-                          <span>{attireDownloadProgress.percent}%</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {isAttireModelReady && (
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                      Saved locally for offline cloth detection
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => deleteDownloadedAttireModel(attireModelId)}
-                      className="inline-flex items-center gap-1 text-[10px] text-zinc-600 dark:text-zinc-400 hover:text-red-400 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      Remove
-                    </button>
-                  </div>
-                )}
-
-                {attireDownloadError && (
-                  <p className="text-[11px] text-red-600 dark:text-red-400">{attireDownloadError}</p>
-                )}
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Subject & Cloth Image Upload */}
-            <div className="space-y-3">
-              <Label>1. Subject & Cloth Images</Label>
-
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/90 dark:bg-zinc-900/50 p-2.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
-                    Subject Photo
-                  </div>
-                  <div className="text-[10px] text-zinc-600 dark:text-zinc-400 truncate">
-                    {photo ? photo.fileName : "No subject photo uploaded"}
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onOpenSubjectFile?.()}
-                >
-                  <FolderOpen className="h-3.5 w-3.5" />
-                  <span>{photo ? "Change" : "Upload"}</span>
-                </Button>
-              </div>
-
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/90 dark:bg-zinc-900/50 p-2.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {customClothPhoto ? (
-                      <Image
-                        src={customClothPhoto.objectUrl}
-                        alt="Uploaded Cloth"
-                        width={40}
-                        height={40}
-                        unoptimized
-                        className="h-10 w-10 shrink-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-950 object-contain"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-950 text-zinc-500">
-                        <Shirt className="h-4 w-4" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
-                        Cloth / Garment Image
-                      </div>
-                      <div className="text-[10px] text-zinc-600 dark:text-zinc-400 truncate">
-                        {customClothPhoto
-                          ? customClothPhoto.fileName
-                          : "Upload suit, shirt, blazer, or kurta"}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => onOpenClothFile?.()}
-                    >
-                      <FolderOpen className="h-3.5 w-3.5" />
-                      <span>{customClothPhoto ? "Change" : "Upload"}</span>
-                    </Button>
-                    {customClothPhoto && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        title="Remove Cloth Image"
-                        onClick={clearCustomClothPhoto}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400 hover:text-red-400" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                {extractedGarment && (
-                  <div className="flex items-center justify-between rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 text-[10px] text-emerald-700 dark:text-emerald-300">
-                    <span>Garment cutout extracted ({extractedGarment.method})</span>
-                    <span className="tabular-nums">
-                      {extractedGarment.width}×{extractedGarment.height}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Source Mode Switch */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white dark:bg-zinc-900 p-1 border border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => updateAttireSettings({ sourceMode: "custom" })}
-                  className={cn(
-                    "rounded-lg py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
-                    attireSettings.sourceMode === "custom"
-                      ? "bg-indigo-600 text-white"
-                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-                  )}
-                >
-                  Uploaded Cloth
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateAttireSettings({ sourceMode: "preset" })}
-                  className={cn(
-                    "rounded-lg py-1.5 text-[11px] font-medium transition-colors cursor-pointer",
-                    attireSettings.sourceMode !== "custom"
-                      ? "bg-indigo-600 text-white"
-                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
-                  )}
-                >
-                  Built-in Suits
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {attireSettings.sourceMode === "custom" ? (
-                <Button
-                  className="w-full h-9 text-xs font-semibold"
-                  disabled={
-                    !photo ||
-                    !customClothPhoto ||
-                    isProcessingAttire ||
-                    !isAttireModelReady
-                  }
-                  onClick={() => runUploadedClothTryOn()}
-                >
-                  <Wand2 className="h-4 w-4" />
-                  {extractedGarment
-                    ? "Re-fit Uploaded Cloth (Offline AI)"
-                    : "Try On Uploaded Cloth (Offline AI)"}
-                </Button>
-              ) : (
-                <Button
-                  className="w-full h-9 text-xs font-semibold"
-                  disabled={!photo || isProcessingAttire || !isAttireModelReady}
-                  onClick={() => runAttireAutoFit()}
-                >
-                  <Wand2 className="h-4 w-4" />
-                  {attireSegmentation
-                    ? "Re-detect Clothes & Auto-Fit"
-                    : "Auto-Detect Clothes & Fit Suit"}
-                </Button>
-              )}
-
-              {!isAttireModelReady && (
-                <p className="text-[10px] text-amber-700 dark:text-amber-300/90">
-                  Download the Hugging Face SegFormer cloth model above first to run AI cloth extraction & fitting.
-                </p>
-              )}
-
-              {attireLastBackend && attireLastMs !== null && (
-                <div className="flex items-center justify-between rounded-lg bg-zinc-100 dark:bg-zinc-900/80 px-2.5 py-1.5 text-[11px] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800">
-                  <span>Last cloth parse: {attireLastBackend.toUpperCase()}</span>
-                  <span className="tabular-nums">{attireLastMs} ms</span>
-                </div>
-              )}
-
-              {attireError && (
-                <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-[11px] text-red-700 dark:text-red-300">
-                  {attireError}
-                </div>
-              )}
-            </div>
-
-            <Separator />
-
-            {/* Outfit Toggle & Presets */}
-            <div className="space-y-3">
-              <SwitchControl
-                label="Apply Cloth Overlay"
-                description="Keep your real face & hair while wearing the fitted cloth"
-                checked={attireSettings.enabled}
-                onChange={(enabled) => updateAttireSettings({ enabled })}
-              />
-
-              {attireSegmentation && (
-                <SwitchControl
-                  label="Hide Original Clothing"
-                  description="Suppress segmented old shirt/hoodie (best with AI BG removed)"
-                  checked={attireSettings.hideOriginalClothes}
-                  onChange={(hideOriginalClothes) =>
-                    updateAttireSettings({ hideOriginalClothes })
-                  }
-                />
-              )}
-
-              {attireSettings.sourceMode !== "custom" && (
-                <div className="space-y-1.5">
-                  <Label>Formal Outfit Style</Label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {ATTIRE_PRESETS.map((preset) => {
-                      const selected =
-                        attireSettings.enabled && attireSettings.presetId === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => selectAttirePreset(preset.id as AttirePresetId)}
-                          className={cn(
-                            "rounded-xl border p-2 text-left transition-all cursor-pointer",
-                            selected
-                              ? "border-indigo-500/75 bg-indigo-500/15"
-                              : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 hover:border-zinc-300 dark:hover:border-zinc-700"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                              {preset.shortName}
-                            </span>
-                            <span
-                              className="h-3 w-3 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600"
-                              style={{ backgroundColor: preset.defaultSuitColor }}
-                            />
-                          </div>
-                          <span className="mt-0.5 block text-[10px] capitalize text-zinc-600 dark:text-zinc-400">
-                            {preset.category}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {attireSettings.enabled && (
-              <>
-                {attireSettings.sourceMode !== "custom" && (
-                  <>
-                    <Separator />
-                    {/* Outfit Fabric Colors */}
-                    <div className="space-y-2.5">
-                      <Label>Garment Colors</Label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(activeAttirePreset.hasJacket ||
-                          activeAttirePreset.necklineStyle === "turtleneck") && (
-                          <div className="space-y-1">
-                            <span className="text-[10px] text-zinc-600 dark:text-zinc-400 block">
-                              {activeAttirePreset.necklineStyle === "turtleneck"
-                                ? "Knit"
-                                : "Jacket"}
-                            </span>
-                            <input
-                              type="color"
-                              aria-label="Suit Color"
-                              value={attireSettings.suitColor}
-                              onChange={(e) =>
-                                updateAttireSettings({ suitColor: e.target.value })
-                              }
-                              className="h-8 w-full cursor-pointer rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-0.5"
-                            />
-                          </div>
-                        )}
-                        {activeAttirePreset.necklineStyle !== "turtleneck" && (
-                          <div className="space-y-1">
-                            <span className="text-[10px] text-zinc-600 dark:text-zinc-400 block">Shirt</span>
-                            <input
-                              type="color"
-                              aria-label="Shirt Color"
-                              value={attireSettings.shirtColor}
-                              onChange={(e) =>
-                                updateAttireSettings({ shirtColor: e.target.value })
-                              }
-                              className="h-8 w-full cursor-pointer rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-0.5"
-                            />
-                          </div>
-                        )}
-                        {activeAttirePreset.hasTie && (
-                          <div className="space-y-1">
-                            <span className="text-[10px] text-zinc-600 dark:text-zinc-400 block">Tie</span>
-                            <input
-                              type="color"
-                              aria-label="Tie Color"
-                              value={attireSettings.tieColor}
-                              onChange={(e) =>
-                                updateAttireSettings({ tieColor: e.target.value })
-                              }
-                              className="h-8 w-full cursor-pointer rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-0.5"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <Separator />
-
-                {/* Fine-tune placement */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label>Fit & Alignment</Label>
-                    <button
-                      type="button"
-                      onClick={resetAttirePlacement}
-                      className="inline-flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white cursor-pointer"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Reset Fit
-                    </button>
-                  </div>
-                  {attireSettings.sourceMode === "custom" && (
-                    <SliderControl
-                      label="Neck Opening Scoop"
-                      value={attireSettings.neckScoop ?? 8}
-                      min={0}
-                      max={30}
-                      unit="%"
-                      onChange={(neckScoop) => updateAttireSettings({ neckScoop })}
-                      onReset={() => updateAttireSettings({ neckScoop: 8 })}
-                    />
-                  )}
-                  <SliderControl
-                    label="Vertical Position"
-                    value={Math.round(attireSettings.offsetY * 100)}
-                    min={-30}
-                    max={30}
-                    unit="%"
-                    onChange={(v) => updateAttireSettings({ offsetY: v / 100 })}
-                    onReset={() => updateAttireSettings({ offsetY: 0 })}
-                  />
-                  <SliderControl
-                    label="Horizontal Shift"
-                    value={Math.round(attireSettings.offsetX * 100)}
-                    min={-30}
-                    max={30}
-                    unit="%"
-                    onChange={(v) => updateAttireSettings({ offsetX: v / 100 })}
-                    onReset={() => updateAttireSettings({ offsetX: 0 })}
-                  />
-                  <SliderControl
-                    label="Overall Scale"
-                    value={Number(attireSettings.scale.toFixed(2))}
-                    min={0.6}
-                    max={1.6}
-                    step={0.02}
-                    unit="×"
-                    onChange={(scale) => updateAttireSettings({ scale })}
-                    onReset={() => updateAttireSettings({ scale: 1 })}
-                  />
-                  <SliderControl
-                    label="Shoulder Width"
-                    value={Number(attireSettings.widthScale.toFixed(2))}
-                    min={0.75}
-                    max={1.35}
-                    step={0.02}
-                    unit="×"
-                    onChange={(widthScale) => updateAttireSettings({ widthScale })}
-                    onReset={() => updateAttireSettings({ widthScale: 1 })}
-                  />
-                  <SliderControl
-                    label="Collar Tilt"
-                    value={Math.round(attireSettings.rotation)}
-                    min={-20}
-                    max={20}
-                    unit="°"
-                    onChange={(rotation) => updateAttireSettings({ rotation })}
-                    onReset={() => updateAttireSettings({ rotation: 0 })}
-                  />
-                </div>
-              </>
-            )}
-
-            <Separator />
-
-            {/* Direct Save Option inside Cloth Tab */}
-            <div className="space-y-2">
-              <Label>Save Result</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  className="w-full"
-                  disabled={!photo || isExporting}
-                  onClick={onExportSingle}
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Save Photo</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="w-full"
-                  disabled={!photo || isExporting || sheetLayout.maxCopies === 0}
-                  onClick={onExportSheet}
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  <span>Save Sheet</span>
-                </Button>
               </div>
             </div>
           </>
