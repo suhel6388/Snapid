@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  APP_VERSION,
+  GITHUB_RELEASES_API_URL,
+  RELEASES_PAGE_URL,
+  type RawReleaseResponse,
+  type UpdateCheckResult,
+  evaluateReleaseAgainstVersion,
+  normalizeVersion,
+  readCachedUpdate,
+  writeCachedUpdate,
+} from "./version";
+
 export interface AppRuntimeInfo {
   isTauri: boolean;
   appName: string;
@@ -17,7 +29,7 @@ export async function getRuntimeInfo(): Promise<AppRuntimeInfo> {
     return {
       isTauri: false,
       appName: "Passport Photo Studio",
-      version: "1.0.0",
+      version: APP_VERSION,
       platform: typeof navigator !== "undefined" ? navigator.platform : "web",
       arch: "wasm",
     };
@@ -42,7 +54,7 @@ export async function getRuntimeInfo(): Promise<AppRuntimeInfo> {
     return {
       isTauri: true,
       appName: "Passport Photo Studio",
-      version: "1.0.0",
+      version: APP_VERSION,
       platform: "desktop",
       arch: "native",
     };
@@ -201,4 +213,174 @@ export async function closeWindowNative(): Promise<void> {
   if (!isTauriEnvironment()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().close();
+}
+
+export async function openExternalUrlNative(url: string): Promise<void> {
+  if (isTauriEnvironment()) {
+    try {
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(url);
+      return;
+    } catch {
+      // Fallback to window.open if native opener fails
+    }
+  }
+  if (typeof window !== "undefined") {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
+
+async function fetchStaticVersionManifest(): Promise<RawReleaseResponse | null> {
+  try {
+    const res = await fetch("/version.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      version?: string;
+      releaseUrl?: string;
+      releaseNotes?: string;
+      publishedAt?: string;
+    };
+    if (!data?.version) return null;
+    return {
+      tagName: data.version,
+      releaseName: `Snapid v${normalizeVersion(data.version)}`,
+      releaseUrl: data.releaseUrl || RELEASES_PAGE_URL,
+      releaseNotes: data.releaseNotes ?? null,
+      publishedAt: data.publishedAt ?? null,
+      assets: [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function checkForAppUpdates(options?: {
+  currentVersion?: string;
+  platform?: string;
+  force?: boolean;
+}): Promise<UpdateCheckResult> {
+  const currentVersion = normalizeVersion(
+    options?.currentVersion || APP_VERSION
+  );
+  const platform =
+    options?.platform ||
+    (typeof navigator !== "undefined" ? navigator.platform : "");
+
+  if (!options?.force) {
+    const cached = readCachedUpdate(currentVersion);
+    if (cached) return cached;
+  }
+
+  if (isTauriEnvironment()) {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const payload = await invoke<RawReleaseResponse | null>(
+        "check_for_updates"
+      );
+      const result = evaluateReleaseAgainstVersion(
+        payload,
+        currentVersion,
+        platform
+      );
+      writeCachedUpdate(result);
+      return result;
+    } catch {
+      return {
+        status: "offline",
+        currentVersion,
+        latestVersion: null,
+        releaseName: null,
+        releaseUrl: RELEASES_PAGE_URL,
+        downloadUrl: RELEASES_PAGE_URL,
+        releaseNotes: null,
+        publishedAt: null,
+        assets: [],
+        checkedAt: Date.now(),
+        skipped: false,
+      };
+    }
+  }
+
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? AbortSignal.timeout(5000)
+        : undefined;
+    const response = await fetch(GITHUB_RELEASES_API_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal,
+    });
+
+    if (response.status === 404) {
+      const manifest = await fetchStaticVersionManifest();
+      const result = evaluateReleaseAgainstVersion(
+        manifest,
+        currentVersion,
+        platform
+      );
+      writeCachedUpdate(result);
+      return result;
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as {
+      tag_name?: string;
+      name?: string | null;
+      html_url?: string;
+      body?: string | null;
+      published_at?: string | null;
+      assets?: Array<{
+        name: string;
+        browser_download_url: string;
+        size: number;
+      }>;
+    };
+
+    const raw: RawReleaseResponse | null = data.tag_name
+      ? {
+          tagName: data.tag_name,
+          releaseName: data.name ?? null,
+          releaseUrl: data.html_url || RELEASES_PAGE_URL,
+          releaseNotes: data.body ?? null,
+          publishedAt: data.published_at ?? null,
+          assets: (data.assets ?? []).map((a) => ({
+            name: a.name,
+            downloadUrl: a.browser_download_url,
+            sizeBytes: a.size,
+          })),
+        }
+      : null;
+
+    const result = evaluateReleaseAgainstVersion(raw, currentVersion, platform);
+    writeCachedUpdate(result);
+    return result;
+  } catch {
+    const manifest = await fetchStaticVersionManifest();
+    if (manifest && normalizeVersion(manifest.tagName) !== currentVersion) {
+      const result = evaluateReleaseAgainstVersion(
+        manifest,
+        currentVersion,
+        platform
+      );
+      writeCachedUpdate(result);
+      return result;
+    }
+
+    return {
+      status: "offline",
+      currentVersion,
+      latestVersion: null,
+      releaseName: null,
+      releaseUrl: RELEASES_PAGE_URL,
+      downloadUrl: RELEASES_PAGE_URL,
+      releaseNotes: null,
+      publishedAt: null,
+      assets: [],
+      checkedAt: Date.now(),
+      skipped: false,
+    };
+  }
 }
