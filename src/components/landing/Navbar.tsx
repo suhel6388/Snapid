@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, Menu, X } from "lucide-react";
 import LandingButton from "@/components/reui/c-button-30";
 import ThemeToggleButton from "@/components/reui/c-button-61";
-import GithubDynamicIsland, { GitHubLogo } from "./GithubDynamicIsland";
+import GithubDynamicIsland from "./GithubDynamicIsland";
 import LandingImage from "./LandingImage";
 
 const NAV_LINKS = [
@@ -65,9 +65,9 @@ export default function Navbar() {
           "background-color 280ms var(--land-ease-spring), border-color 280ms var(--land-ease-spring), box-shadow 280ms var(--land-ease-spring)",
       }}
     >
-      <div className="landing-container flex h-16 items-center justify-between gap-6">
+      <div className="landing-container flex h-16 items-center justify-between gap-2 sm:gap-4 lg:gap-6">
         {/* Left: Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <Link href="/" className="flex items-center gap-2 shrink-0 sm:gap-2.5">
           <LandingImage
             asset="brand-mark"
             alt="Snapid logo"
@@ -75,10 +75,10 @@ export default function Navbar() {
             height={32}
             sizes="32px"
             priority
-            className="h-8 w-8 object-contain"
+            className="h-7 w-7 object-contain sm:h-8 sm:w-8"
           />
           <span
-            className="text-xl font-semibold tracking-tight"
+            className="text-lg font-semibold tracking-tight sm:text-xl"
             style={{
               fontFamily: "var(--land-font-display)",
               color: "var(--land-ink)",
@@ -103,13 +103,13 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Right: Actions (Desktop & Tablet) + Hamburger below lg */}
-        <div className="flex items-center gap-2 shrink-0">
-          <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
+        {/* Right: Actions (Mobile, Tablet & Desktop) + Hamburger below lg */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <ThemeToggleButton className="size-8 sm:size-9 text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
 
-          <div className="hidden md:flex items-center gap-2.5">
-            <GithubDynamicIsland />
+          <GithubDynamicIsland />
 
+          <div className="hidden md:flex items-center">
             <LandingButton href="#downloads" variant="primary" size="default">
               <Download />
               <span>Download Snapid</span>
@@ -119,7 +119,7 @@ export default function Navbar() {
           <LandingButton
             variant="secondary"
             size="icon"
-            className="lg:hidden"
+            className="size-8 sm:size-9 lg:hidden"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -154,15 +154,6 @@ export default function Navbar() {
               className="mt-2 flex flex-col gap-2 pt-3 border-t md:hidden"
               style={{ borderColor: "var(--land-border-strong)" }}
             >
-              <LandingButton
-                href="https://github.com/suhel6388/Snapid"
-                external
-                variant="secondary"
-                size="md"
-              >
-                <GitHubLogo />
-                <span>GitHub Repository</span>
-              </LandingButton>
               <LandingButton
                 href="#downloads"
                 variant="primary"

@@ -59,7 +59,7 @@ export default function GithubDynamicIsland() {
   const current = reduceMotion ? MORPH_STATES[0] : MORPH_STATES[stepIndex];
 
   return (
-    <div className="relative flex h-9 w-[148px] shrink-0 items-center justify-center">
+    <div className="relative flex h-8 w-[124px] shrink-0 items-center justify-center sm:h-9 sm:w-[148px]">
       <a
         href={REPO_URL}
         target="_blank"
@@ -85,13 +85,13 @@ export default function GithubDynamicIsland() {
           glow={{ palette: PALETTES.night, press }}
           className="rounded-[var(--land-btn-radius)] transition-transform duration-150 ease-out group-hover:scale-[1.02] group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
         >
-          <span className="flex h-[26px] items-center justify-center gap-2 px-3 text-sm font-semibold whitespace-nowrap text-white">
-            <GitHubLogo className="size-4 shrink-0" />
+          <span className="flex h-[22px] items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap text-white sm:h-[26px] sm:gap-2 sm:px-3 sm:text-sm">
+            <GitHubLogo className="size-3.5 shrink-0 sm:size-4" />
             <span>{current.label}</span>
             {current.showStar && (
               <Star
                 aria-hidden="true"
-                className="size-3.5 shrink-0 fill-amber-300 text-amber-300"
+                className="size-3 shrink-0 fill-amber-300 text-amber-300 sm:size-3.5"
               />
             )}
           </span>
