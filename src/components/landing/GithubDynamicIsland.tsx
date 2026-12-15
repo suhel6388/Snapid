@@ -78,12 +78,12 @@ export default function GithubDynamicIsland() {
             box.height / 2
           );
         }}
-        className="group inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
+        className="group inline-flex rounded-[var(--land-btn-radius)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
       >
         <IslandSurface
           contentKey={current.key}
           glow={{ palette: PALETTES.night, press }}
-          className="rounded-full transition-transform duration-150 ease-out group-hover:scale-[1.02] group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
+          className="rounded-[var(--land-btn-radius)] transition-transform duration-150 ease-out group-hover:scale-[1.02] group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-active:scale-100"
         >
           <span className="flex h-[26px] items-center justify-center gap-2 px-3 text-sm font-semibold whitespace-nowrap text-white">
             <GitHubLogo className="size-4 shrink-0" />
