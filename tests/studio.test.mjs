@@ -158,9 +158,9 @@ test("landing page, studio route, and hero portrait assets export cleanly", () =
     path.join(root, "src", "components", "landing", "DownloadSection.tsx"),
     "utf8"
   );
-  assert.match(downloadSrc, /artifacts\/16045553647/);
-  assert.match(downloadSrc, /artifacts\/16046462823/);
-  assert.match(downloadSrc, /artifacts\/16046556273/);
+  assert.match(downloadSrc, /artifacts\/16892460733/);
+  assert.match(downloadSrc, /artifacts\/16892094180/);
+  assert.match(downloadSrc, /artifacts\/16892155763/);
 });
 
 test("landing page images have optimized AVIF/WebP variants within strict size budgets", () => {
