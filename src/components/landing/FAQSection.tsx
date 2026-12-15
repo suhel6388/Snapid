@@ -7,7 +7,7 @@ import MotionReveal from "./MotionReveal";
 const FAQS = [
   {
     q: "Is Snapid free?",
-    a: "Yes. Snapid is 100% free to use for personal and studio passport photos with no subscriptions, watermarks, or usage limits.",
+    a: "Yes. Snapid is 100% free for personal, non-commercial passport and ID photo preparation with no watermarks or usage limits. Commercial licensing is available exclusively from the creator.",
   },
   {
     q: "Does Snapid work without an internet connection?",
@@ -35,7 +35,7 @@ const FAQS = [
   },
   {
     q: "What is Snapid's license and can I contribute?",
-    a: "Snapid is source-available on GitHub at github.com/suhel6388/Snapid under a custom license: you can inspect the code, report issues, and submit pull requests, while copying, mirroring, or republishing the product to GitHub or elsewhere without written permission is prohibited.",
+    a: "Snapid is source-available on GitHub at github.com/suhel6388/Snapid under a custom proprietary license: you can inspect the code, report issues, and submit pull requests, while only the creator may distribute or earn revenue from Snapid. Copying, mirroring, redistributing, or monetizing the product without written permission is strictly prohibited.",
   },
 ];
 
