@@ -1,5 +1,6 @@
 import React from "react";
 import { Bug, Code2, FolderGit2, GitBranch } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import MotionReveal from "./MotionReveal";
 
 const STACK_TAGS = ["Tauri 2", "Next.js", "Rust", "TypeScript", "ONNX Runtime Web"];
@@ -42,25 +43,25 @@ export default function OpenSourceSection() {
                 </p>
 
                 <div className="pt-2 flex flex-wrap items-center gap-3">
-                  <a
+                  <LandingButton
                     href="https://github.com/suhel6388/Snapid"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="snapid-btn-primary inline-flex h-11 items-center gap-2 rounded-md px-5 text-sm font-semibold"
+                    external
+                    variant="primary"
+                    size="lg"
                   >
-                    <Code2 className="h-4 w-4" />
+                    <Code2 />
                     <span>View Source Code</span>
-                  </a>
+                  </LandingButton>
 
-                  <a
+                  <LandingButton
                     href="https://github.com/suhel6388/Snapid/issues"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="snapid-btn-secondary inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold"
+                    external
+                    variant="secondary"
+                    size="lg"
                   >
-                    <Bug className="h-4 w-4" />
+                    <Bug />
                     <span>Report an Issue</span>
-                  </a>
+                  </LandingButton>
                 </div>
               </div>
             </MotionReveal>

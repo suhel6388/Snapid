@@ -1,5 +1,5 @@
 /* hallmark: v2.0.0 · theme: obsidian-cyan (by request) · genre: modern-minimal · signature: 3D spatial hero & optical layer stack · container: 1280px */
-/* critique: deep obsidian studio (#07090D / #0D1117), crisp slate borders (#2D3C52), high-contrast slate-white ink (#F8FAFC), precision studio-indigo landing buttons (#4338CA light / #4F46E5 dark) + luminous cyan neon (#38BDF8) + clinical teal (#2DD4BF) */
+/* critique: deep obsidian studio (#07090D / #0D1117), crisp slate borders (#2D3C52), high-contrast slate-white ink (#F8FAFC), ReUI c-button-30 alabaster-on-obsidian buttons in dark mode (#F8FAFC / #090D16) + luminous cyan neon (#38BDF8) + clinical teal (#2DD4BF) */
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -86,21 +86,21 @@ html.dark {
   --land-accent-hover: #6366f1;
   --land-on-accent: #ffffff;
   --land-accent-soft: rgba(99, 102, 241, 0.16);
-  --land-btn-primary-bg: #4f46e5;
-  --land-btn-primary-hover: #6366f1;
-  --land-btn-primary-text: #ffffff;
-  --land-btn-primary-shadow: 0 4px 16px -2px rgba(79, 70, 229, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --land-btn-primary-shadow-hover: 0 10px 26px -4px rgba(99, 102, 241, 0.52), 0 0 0 1px rgba(129, 140, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --land-btn-secondary-bg: #131924;
-  --land-btn-secondary-hover: #1d2538;
+  --land-btn-primary-bg: #f8fafc;
+  --land-btn-primary-hover: #e2e8f0;
+  --land-btn-primary-text: #090d16;
+  --land-btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --land-btn-primary-shadow-hover: 0 8px 24px -6px rgba(248, 250, 252, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --land-btn-secondary-bg: rgba(255, 255, 255, 0.06);
+  --land-btn-secondary-hover: rgba(255, 255, 255, 0.12);
   --land-btn-secondary-text: #f8fafc;
-  --land-btn-secondary-border: #2e3b52;
-  --land-btn-secondary-border-hover: #818cf8;
-  --land-btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --land-btn-secondary-shadow-hover: 0 8px 22px -6px rgba(99, 102, 241, 0.28);
+  --land-btn-secondary-border: rgba(255, 255, 255, 0.16);
+  --land-btn-secondary-border-hover: rgba(255, 255, 255, 0.3);
+  --land-btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --land-btn-secondary-shadow-hover: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
   --land-btn-ghost-text: #cbd5e1;
-  --land-btn-ghost-hover-bg: rgba(99, 102, 241, 0.14);
-  --land-btn-ghost-hover-text: #e0e7ff;
+  --land-btn-ghost-hover-bg: rgba(255, 255, 255, 0.08);
+  --land-btn-ghost-hover-text: #ffffff;
   --land-signal: #2dd4bf;
   --land-signal-soft: rgba(45, 212, 191, 0.14);
   --land-success: #2dd4bf;

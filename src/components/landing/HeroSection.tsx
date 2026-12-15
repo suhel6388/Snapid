@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import {
   Download,
   ExternalLink,
@@ -8,6 +7,7 @@ import {
   ShieldCheck,
   Shield,
 } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import HeroBackdrop3D from "./HeroBackdrop3D";
 import WorkflowAnimation from "./WorkflowAnimation";
 import { TextShimmerWave } from "@/components/shadcn-space/animated-text/animated-text-05";
@@ -104,31 +104,25 @@ export default function HeroSection() {
 
         {/* Actions */}
         <div className="animate-snapid-enter snapid-delay-2 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href="#downloads"
-            className="snapid-btn-primary inline-flex h-12 items-center gap-2 rounded-md px-6 text-sm font-semibold"
-          >
-            <Download className="h-4 w-4" />
+          <LandingButton href="#downloads" variant="primary" size="xl">
+            <Download />
             <span>Download for Free</span>
-          </a>
+          </LandingButton>
 
-          <a
+          <LandingButton
             href="https://github.com/suhel6388/Snapid"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="snapid-btn-secondary inline-flex h-12 items-center gap-2 rounded-md border px-6 text-sm font-semibold"
+            external
+            variant="secondary"
+            size="xl"
           >
-            <ExternalLink className="h-4 w-4" />
+            <ExternalLink />
             <span>Explore on GitHub</span>
-          </a>
+          </LandingButton>
 
           {process.env.NEXT_PUBLIC_LANDING_ONLY !== "1" && (
-            <Link
-              href="/studio"
-              className="snapid-btn-ghost inline-flex h-12 items-center rounded-md px-4 text-sm font-semibold"
-            >
+            <LandingButton href="/studio" variant="ghost" size="xl">
               Open Web Studio
-            </Link>
+            </LandingButton>
           )}
         </div>
 

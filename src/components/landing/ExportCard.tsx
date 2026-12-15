@@ -1,5 +1,6 @@
 import React from "react";
 import { Download, Printer } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import LandingImage from "./LandingImage";
 
 const EXPORT_FORMATS = ["PNG", "JPEG", "PDF"];
@@ -99,13 +100,10 @@ export default function ExportCard() {
           ))}
         </div>
 
-        <a
-          href="#downloads"
-          className="snapid-btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
-        >
-          <Download className="h-3.5 w-3.5" />
+        <LandingButton href="#downloads" variant="primary" size="sm" className="rounded-lg">
+          <Download className="size-3.5" />
           <span>Download</span>
-        </a>
+        </LandingButton>
       </div>
     </div>
   );

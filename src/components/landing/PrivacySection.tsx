@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import MotionReveal from "./MotionReveal";
 
 const TRUST_POINTS = [
@@ -106,16 +107,16 @@ export default function PrivacySection() {
                 </div>
 
                 <div className="relative z-10 pt-2">
-                  <a
+                  <LandingButton
                     href="https://github.com/suhel6388/Snapid"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="snapid-btn-secondary inline-flex h-11 items-center gap-2 rounded-md border px-5 text-sm font-semibold"
+                    external
+                    variant="secondary"
+                    size="lg"
                   >
-                    <Code2 className="h-4 w-4" />
+                    <Code2 />
                     <span>Explore Our Source Code</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                    <ExternalLink className="size-3.5" />
+                  </LandingButton>
                 </div>
               </div>
             </MotionReveal>

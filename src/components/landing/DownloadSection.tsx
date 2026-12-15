@@ -1,5 +1,6 @@
 import React from "react";
 import { Download, ExternalLink, Info } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import MotionReveal from "./MotionReveal";
 
 const WINDOWS_ARTIFACT_URL =
@@ -115,24 +116,24 @@ export default function DownloadSection() {
                 className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
                 style={{ borderColor: "var(--land-border-strong)" }}
               >
-                <a
+                <LandingButton
                   href={WINDOWS_ARTIFACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+                  external
+                  variant="primary"
+                  size="md"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download />
                   <span>Download .exe</span>
-                </a>
+                </LandingButton>
 
-                <a
+                <LandingButton
                   href={WINDOWS_ARTIFACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="snapid-btn-secondary inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold"
+                  external
+                  variant="secondary"
+                  size="md"
                 >
                   <span>Download .msi</span>
-                </a>
+                </LandingButton>
               </footer>
             </article>
           </MotionReveal>
@@ -183,15 +184,15 @@ export default function DownloadSection() {
                 className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
                 style={{ borderColor: "var(--land-border-strong)" }}
               >
-                <a
+                <LandingButton
                   href={MACOS_ARTIFACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+                  external
+                  variant="primary"
+                  size="md"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download />
                   <span>Download Universal .dmg</span>
-                </a>
+                </LandingButton>
               </footer>
             </article>
           </MotionReveal>
@@ -242,24 +243,24 @@ export default function DownloadSection() {
                 className="flex flex-wrap items-center gap-2.5 pt-4 border-t"
                 style={{ borderColor: "var(--land-border-strong)" }}
               >
-                <a
+                <LandingButton
                   href={LINUX_ARTIFACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="snapid-btn-primary inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold"
+                  external
+                  variant="primary"
+                  size="md"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download />
                   <span>AppImage</span>
-                </a>
+                </LandingButton>
 
-                <a
+                <LandingButton
                   href={LINUX_ARTIFACT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="snapid-btn-secondary inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold"
+                  external
+                  variant="secondary"
+                  size="md"
                 >
                   <span>.deb Package</span>
-                </a>
+                </LandingButton>
               </footer>
             </article>
           </MotionReveal>
@@ -289,16 +290,16 @@ export default function DownloadSection() {
               </span>
             </div>
 
-            <a
+            <LandingButton
               href="https://github.com/suhel6388/Snapid/releases"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="snapid-btn-ghost inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold"
-              style={{ color: "var(--land-btn-secondary-border-hover)" }}
+              external
+              variant="ghost"
+              size="default"
+              className="shrink-0"
             >
               <span>View GitHub Releases</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+              <ExternalLink className="size-3.5" />
+            </LandingButton>
           </div>
         </MotionReveal>
       </div>

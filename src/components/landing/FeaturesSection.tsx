@@ -231,7 +231,7 @@ export default function FeaturesSection() {
                         ? "var(--land-btn-secondary-bg)"
                         : "var(--land-surface-low)",
                       border: isSelected
-                        ? "2px solid var(--land-btn-secondary-border-hover)"
+                        ? "2px solid var(--land-primary)"
                         : "1px solid var(--land-btn-secondary-border)",
                       boxShadow: isSelected
                         ? "var(--land-btn-secondary-shadow-hover)"

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Code2, Download, Menu, X } from "lucide-react";
+import LandingButton from "@/components/reui/c-button-30";
 import ThemeToggleButton from "@/components/reui/c-button-61";
 import LandingImage from "./LandingImage";
 
@@ -92,37 +93,34 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
           <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
 
-          <a
+          <LandingButton
             href="https://github.com/suhel6388/Snapid"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="snapid-btn-secondary inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-semibold"
+            external
+            variant="secondary"
+            size="default"
           >
-            <Code2 className="h-4 w-4" />
+            <Code2 />
             <span>GitHub</span>
-          </a>
+          </LandingButton>
 
-          <a
-            href="#downloads"
-            className="snapid-btn-primary inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold"
-          >
-            <Download className="h-4 w-4" />
+          <LandingButton href="#downloads" variant="primary" size="default">
+            <Download />
             <span>Download Snapid</span>
-          </a>
+          </LandingButton>
         </div>
 
         {/* Mobile Controls */}
         <div className="flex items-center gap-1.5 md:hidden">
           <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
-          <button
-            type="button"
+          <LandingButton
+            variant="secondary"
+            size="icon"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="snapid-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-md border"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            {mobileOpen ? <X /> : <Menu />}
+          </LandingButton>
         </div>
       </div>
 
@@ -151,22 +149,24 @@ export default function Navbar() {
               className="mt-2 flex flex-col gap-2 pt-3 border-t"
               style={{ borderColor: "var(--land-border-strong)" }}
             >
-              <a
+              <LandingButton
                 href="https://github.com/suhel6388/Snapid"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="snapid-btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-md border text-sm font-semibold"
+                external
+                variant="secondary"
+                size="md"
               >
-                GitHub Repository
-              </a>
-              <a
+                <Code2 />
+                <span>GitHub Repository</span>
+              </LandingButton>
+              <LandingButton
                 href="#downloads"
+                variant="primary"
+                size="md"
                 onClick={() => setMobileOpen(false)}
-                className="snapid-btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-semibold"
               >
-                <Download className="h-4 w-4" />
+                <Download />
                 <span>Download Snapid</span>
-              </a>
+              </LandingButton>
             </div>
           </nav>
         </div>
