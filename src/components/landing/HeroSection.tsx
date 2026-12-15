@@ -77,11 +77,10 @@ export default function HeroSection() {
             </TextShimmerWave>
             <TextShimmerWave
               as="span"
-              className="snapid-neon-text block mt-1.5"
-              baseColor="#38BDF8"
-              gradientColor="#E0F2FE"
-              lightBaseColor="#4338CA"
-              lightGradientColor="#0284C7"
+              baseColor="#CBD5E1"
+              gradientColor="#FFFFFF"
+              lightBaseColor="#334155"
+              lightGradientColor="#0F172A"
               duration={1.4}
               spread={1.2}
               zDistance={6}
