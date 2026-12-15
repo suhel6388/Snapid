@@ -108,15 +108,6 @@ export default function HeroSection() {
             <span>Download for Free</span>
           </LandingButton>
 
-          <LandingButton
-            href="https://github.com/suhel6388/Snapid"
-            external
-            variant="secondary"
-            size="xl"
-          >
-            <ExternalLink />
-            <span>Explore on GitHub</span>
-          </LandingButton>
 
           {process.env.NEXT_PUBLIC_LANDING_ONLY !== "1" && (
             <LandingButton href="/studio" variant="ghost" size="xl">
