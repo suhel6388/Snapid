@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import {
+  APP_VERSION,
+  compareSemver,
+  evaluateReleaseAgainstVersion,
+  isNewerVersion,
+  pickPlatformDownloadUrl,
+} from "../src/lib/version.ts";
 
 const root = process.cwd();
 
@@ -265,4 +272,84 @@ test("custom source-available anti-copy LICENSE is present and wired", () => {
 
   const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
   assert.match(readme, /Snapid Proprietary Source-Available License/);
+});
+
+test("version metadata is synced across package, Tauri, manifest, and library", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const tauriConf = JSON.parse(
+    fs.readFileSync(path.join(root, "src-tauri", "tauri.conf.json"), "utf8")
+  );
+  const cargoToml = fs.readFileSync(
+    path.join(root, "src-tauri", "Cargo.toml"),
+    "utf8"
+  );
+  const publicManifest = JSON.parse(
+    fs.readFileSync(path.join(root, "public", "version.json"), "utf8")
+  );
+  const outManifest = JSON.parse(
+    fs.readFileSync(path.join(root, "out", "version.json"), "utf8")
+  );
+
+  assert.equal(APP_VERSION, pkg.version);
+  assert.equal(tauriConf.version, APP_VERSION);
+  assert.match(cargoToml, new RegExp(`version\\s*=\\s*"${APP_VERSION}"`));
+  assert.equal(publicManifest.version, APP_VERSION);
+  assert.equal(outManifest.version, APP_VERSION);
+});
+
+test("semver comparison and update evaluation detect newer releases and platform assets", () => {
+  assert.equal(compareSemver("v1.0.1", "1.0.0"), 1);
+  assert.equal(compareSemver("1.1.0", "1.0.9"), 1);
+  assert.equal(compareSemver("1.1.0-beta.1", "1.1.0"), -1);
+  assert.equal(compareSemver("v1.0.0", "1.0.0"), 0);
+  assert.equal(isNewerVersion("v1.2.0", "1.0.0"), true);
+  assert.equal(isNewerVersion("1.0.0", "1.0.0"), false);
+
+  const sampleAssets = [
+    { name: "Passport Photo Studio_1.2.0_x64-setup.exe", downloadUrl: "https://example.com/win.exe", sizeBytes: 100 },
+    { name: "Passport Photo Studio_1.2.0_universal.dmg", downloadUrl: "https://example.com/mac.dmg", sizeBytes: 100 },
+    { name: "Passport Photo Studio_1.2.0_amd64.AppImage", downloadUrl: "https://example.com/linux.AppImage", sizeBytes: 100 },
+  ];
+
+  assert.equal(pickPlatformDownloadUrl(sampleAssets, "Win32"), "https://example.com/win.exe");
+  assert.equal(pickPlatformDownloadUrl(sampleAssets, "MacIntel"), "https://example.com/mac.dmg");
+  assert.equal(pickPlatformDownloadUrl(sampleAssets, "Linux x86_64"), "https://example.com/linux.AppImage");
+
+  const evaluated = evaluateReleaseAgainstVersion(
+    {
+      tagName: "v1.2.0",
+      releaseName: "Snapid v1.2.0",
+      releaseUrl: "https://github.com/suhel6388/Snapid/releases/tag/v1.2.0",
+      releaseNotes: "Added batch export.",
+      publishedAt: "2026-12-20T00:00:00Z",
+      assets: sampleAssets,
+    },
+    "1.0.0",
+    "linux"
+  );
+  assert.equal(evaluated.status, "update-available");
+  assert.equal(evaluated.latestVersion, "1.2.0");
+  assert.equal(evaluated.downloadUrl, "https://example.com/linux.AppImage");
+});
+
+test("Tauri backend and Studio shell wire check_for_updates and UpdateModal", () => {
+  const rustSrc = fs.readFileSync(
+    path.join(root, "src-tauri", "src", "lib.rs"),
+    "utf8"
+  );
+  assert.match(rustSrc, /fn check_for_updates/);
+  assert.match(rustSrc, /check-updates/);
+
+  const caps = fs.readFileSync(
+    path.join(root, "src-tauri", "capabilities", "default.json"),
+    "utf8"
+  );
+  assert.match(caps, /opener:allow-open-url/);
+
+  const shellSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "StudioShell.tsx"),
+    "utf8"
+  );
+  assert.match(shellSrc, /UpdateModal/);
+  assert.match(shellSrc, /check-updates/);
 });
