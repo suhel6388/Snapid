@@ -180,13 +180,7 @@ export default function WorkflowAnimation() {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectStage(item.id)}
-              className="px-4 py-2 rounded-full text-sm font-semibold cursor-pointer hover:text-[var(--land-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
-              style={{
-                backgroundColor: isActive ? "var(--land-accent)" : "transparent",
-                color: isActive ? "var(--land-on-accent)" : "var(--land-ink-muted)",
-                transition:
-                  "background-color 240ms var(--land-ease-spring), color 240ms var(--land-ease-spring), transform 240ms var(--land-ease-spring)",
-              }}
+              className="snapid-tab-btn px-4 py-2 rounded-full text-sm font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
             >
               {item.label}
             </button>

@@ -119,12 +119,7 @@ export default function Navbar() {
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border"
-            style={{
-              backgroundColor: "var(--land-surface-high)",
-              borderColor: "var(--land-border-strong)",
-              color: "var(--land-ink)",
-            }}
+            className="snapid-btn-secondary inline-flex h-9 w-9 items-center justify-center rounded-md border"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -160,23 +155,14 @@ export default function Navbar() {
                 href="https://github.com/suhel6388/Snapid"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md border text-sm font-semibold"
-                style={{
-                  backgroundColor: "var(--land-surface-high)",
-                  borderColor: "var(--land-border-strong)",
-                  color: "var(--land-ink)",
-                }}
+                className="snapid-btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-md border text-sm font-semibold"
               >
                 GitHub Repository
               </a>
               <a
                 href="#downloads"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-semibold"
-                style={{
-                  backgroundColor: "var(--land-accent)",
-                  color: "var(--land-on-accent)",
-                }}
+                className="snapid-btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-md text-sm font-semibold"
               >
                 <Download className="h-4 w-4" />
                 <span>Download Snapid</span>

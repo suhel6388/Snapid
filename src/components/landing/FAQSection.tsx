@@ -86,8 +86,8 @@ export default function FAQSection() {
                   style={{
                     backgroundColor: "var(--land-surface-mid)",
                     borderColor: isOpen
-                      ? "var(--land-primary)"
-                      : "var(--land-border-strong)",
+                      ? "var(--land-btn-secondary-border-hover)"
+                      : "var(--land-btn-secondary-border)",
                     transition:
                       "border-color 240ms var(--land-ease-spring)",
                   }}
@@ -99,7 +99,7 @@ export default function FAQSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold hover:bg-[var(--land-surface-high)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:text-base"
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold hover:bg-[var(--land-btn-secondary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:text-base"
                       style={{
                         color: "var(--land-ink)",
                         transition: "background-color 150ms ease-out",
@@ -109,7 +109,7 @@ export default function FAQSection() {
                       <ChevronDown
                         className="h-4 w-4 shrink-0"
                         style={{
-                          color: "var(--land-primary)",
+                          color: "var(--land-btn-secondary-border-hover)",
                           transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
                           transition:
                             "transform 280ms var(--land-ease-spring)",

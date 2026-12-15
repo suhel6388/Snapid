@@ -293,8 +293,8 @@ export default function DownloadSection() {
               href="https://github.com/suhel6388/Snapid/releases"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline underline-offset-4"
-              style={{ color: "var(--land-primary)" }}
+              className="snapid-btn-ghost inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold"
+              style={{ color: "var(--land-btn-secondary-border-hover)" }}
             >
               <span>View GitHub Releases</span>
               <ExternalLink className="h-3.5 w-3.5" />

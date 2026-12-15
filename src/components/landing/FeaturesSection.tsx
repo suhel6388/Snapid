@@ -225,16 +225,19 @@ export default function FeaturesSection() {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setActiveLayer(layer.id)}
-                    className="flex items-center justify-between gap-4 rounded-lg p-4 text-left cursor-pointer"
+                    className="flex items-center justify-between gap-4 rounded-lg p-4 text-left cursor-pointer hover:bg-[var(--land-btn-secondary-hover)]"
                     style={{
                       backgroundColor: isSelected
-                        ? "var(--land-surface-mid)"
+                        ? "var(--land-btn-secondary-bg)"
                         : "var(--land-surface-low)",
                       border: isSelected
-                        ? "2px solid var(--land-primary)"
-                        : "1px solid var(--land-border-strong)",
+                        ? "2px solid var(--land-btn-secondary-border-hover)"
+                        : "1px solid var(--land-btn-secondary-border)",
+                      boxShadow: isSelected
+                        ? "var(--land-btn-secondary-shadow-hover)"
+                        : "none",
                       transition:
-                        "background-color 200ms ease-out, border-color 200ms ease-out, transform 240ms var(--land-ease-spring)",
+                        "background-color 200ms ease-out, border-color 200ms ease-out, box-shadow 220ms var(--land-ease-spring)",
                     }}
                   >
                     <div className="flex items-center gap-4 min-w-0">

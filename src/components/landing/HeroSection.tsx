@@ -125,8 +125,7 @@ export default function HeroSection() {
           {process.env.NEXT_PUBLIC_LANDING_ONLY !== "1" && (
             <Link
               href="/studio"
-              className="inline-flex h-12 items-center rounded-md px-4 text-sm font-medium underline-offset-4 hover:underline"
-              style={{ color: "var(--land-ink-muted)" }}
+              className="snapid-btn-ghost inline-flex h-12 items-center rounded-md px-4 text-sm font-semibold"
             >
               Open Web Studio
             </Link>

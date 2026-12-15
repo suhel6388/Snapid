@@ -101,8 +101,7 @@ export default function ExportCard() {
 
         <a
           href="#downloads"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-white transition-transform active:scale-[0.98]"
-          style={{ backgroundColor: "var(--land-accent)" }}
+          className="snapid-btn-primary inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Download</span>
