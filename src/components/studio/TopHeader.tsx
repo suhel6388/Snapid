@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import {
+  ArrowUpCircle,
   Download,
   FolderOpen,
   HelpCircle,
@@ -36,12 +37,16 @@ export default function TopHeader({
   const maskHistory = useStudioStore((s) => s.maskHistory);
   const maskFuture = useStudioStore((s) => s.maskFuture);
   const statusMessage = useStudioStore((s) => s.statusMessage);
+  const updateInfo = useStudioStore((s) => s.updateInfo);
 
   const setViewMode = useStudioStore((s) => s.setViewMode);
   const setShowShortcutsModal = useStudioStore((s) => s.setShowShortcutsModal);
+  const setShowUpdateModal = useStudioStore((s) => s.setShowUpdateModal);
   const runBackgroundRemoval = useStudioStore((s) => s.runBackgroundRemoval);
   const undoMask = useStudioStore((s) => s.undoMask);
   const redoMask = useStudioStore((s) => s.redoMask);
+  const hasVisibleUpdate =
+    updateInfo?.status === "update-available" && !updateInfo.skipped;
 
   return (
     <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-3.5 select-none dark:border-zinc-800/90 dark:bg-[#0d0f14]">
@@ -57,8 +62,16 @@ export default function TopHeader({
             className="h-8 w-8 object-contain"
           />
           <div className="leading-tight hidden sm:block">
-            <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-              Snapid · Passport Studio
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
+              <span>Snapid · Passport Studio</span>
+              <button
+                type="button"
+                onClick={() => setShowUpdateModal(true)}
+                title="App version & updates"
+                className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 cursor-pointer dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200"
+              >
+                v{runtimeInfo.version}
+              </button>
             </div>
             <div className="text-[10px] text-zinc-500 flex items-center gap-1">
               <ShieldCheck className="h-3 w-3 text-emerald-500 dark:text-emerald-400" />
@@ -131,6 +144,17 @@ export default function TopHeader({
 
       {/* Right Quick Actions */}
       <div className="flex items-center gap-2">
+        {hasVisibleUpdate && updateInfo?.latestVersion && (
+          <button
+            type="button"
+            onClick={() => setShowUpdateModal(true)}
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-2.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-500/20 transition-colors cursor-pointer dark:border-indigo-400/35 dark:bg-indigo-500/20 dark:text-indigo-200 dark:hover:bg-indigo-500/30"
+          >
+            <ArrowUpCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>Update v{updateInfo.latestVersion}</span>
+          </button>
+        )}
+
         {statusMessage && (
           <Badge variant="muted" className="hidden xl:inline-flex max-w-60 truncate">
             {statusMessage}
