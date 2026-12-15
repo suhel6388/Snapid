@@ -65,9 +65,12 @@ export default function Navbar() {
           "background-color 280ms var(--land-ease-spring), border-color 280ms var(--land-ease-spring), box-shadow 280ms var(--land-ease-spring)",
       }}
     >
-      <div className="landing-container flex h-16 items-center justify-between gap-2 sm:gap-4 lg:gap-6">
-        {/* Left: Brand */}
-        <Link href="/" className="flex items-center gap-2 shrink-0 sm:gap-2.5">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-4 xl:grid-cols-[1fr_auto_1fr]">
+        {/* Left Zone: Brand */}
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-[10px] bg-transparent lg:justify-self-start"
+        >
           <LandingImage
             asset="brand-mark"
             alt="Snapid logo"
@@ -78,7 +81,7 @@ export default function Navbar() {
             className="h-7 w-7 object-contain sm:h-8 sm:w-8"
           />
           <span
-            className="text-lg font-semibold tracking-tight sm:text-xl"
+            className="bg-transparent text-lg font-semibold tracking-tight sm:text-xl"
             style={{
               fontFamily: "var(--land-font-display)",
               color: "var(--land-ink)",
@@ -86,16 +89,18 @@ export default function Navbar() {
           >
             Snapid
           </span>
-       
         </Link>
 
-        {/* Center: Desktop Nav Links */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-6">
+        {/* Center Zone: Desktop Nav Links */}
+        <nav
+          aria-label="Primary"
+          className="hidden lg:flex lg:items-center lg:justify-self-center lg:gap-5 xl:gap-7"
+        >
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-semibold transition-colors hover:text-[var(--land-primary)]"
+              className="whitespace-nowrap text-sm font-semibold transition-colors hover:text-[var(--land-primary)]"
               style={{ color: "var(--land-ink-muted)" }}
             >
               {item.label}
@@ -103,14 +108,14 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Right: Actions (Mobile, Tablet & Desktop) + Hamburger below lg */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <ThemeToggleButton className="size-8 sm:size-9 text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
+        {/* Right Zone: Actions (Mobile, Tablet & Desktop) + Hamburger below lg */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 lg:justify-self-end lg:gap-3">
+          <ThemeToggleButton className="size-8 sm:size-9 lg:h-9 lg:w-9 text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
 
           <GithubDynamicIsland />
 
           <div className="hidden md:flex items-center">
-            <LandingButton href="#downloads" variant="primary" size="default">
+            <LandingButton href="#downloads" variant="primary" size="default" className="h-9">
               <Download />
               <span>Download Snapid</span>
             </LandingButton>
