@@ -59,12 +59,11 @@ export type StudioTool =
   | "ai-bg"
   | "brush-erase"
   | "brush-restore"
-  | "attire"
   | "adjust"
   | "guides";
 
 export type ViewMode = "editor" | "sheet";
-export type InspectorTab = "template" | "background" | "attire" | "adjust" | "export";
+export type InspectorTab = "template" | "background" | "adjust" | "export";
 
 interface StudioState {
   // Image & AI mask state
