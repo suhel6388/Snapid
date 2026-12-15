@@ -252,7 +252,8 @@ test("transparent @reui/c-button-61 theme toggle is wired across landing and des
 
 test("custom source-available anti-copy LICENSE is present and wired", () => {
   const licenseTxt = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
-  assert.match(licenseTxt, /Snapid Source-Available Custom License/);
+  assert.match(licenseTxt, /Snapid Proprietary Source-Available License/);
+  assert.match(licenseTxt, /EXCLUSIVE COMMERCIAL & DISTRIBUTION RIGHTS/);
   assert.match(licenseTxt, /STRICTLY PROHIBITED USES/);
   assert.match(licenseTxt, /GitHub/);
 
@@ -263,5 +264,5 @@ test("custom source-available anti-copy LICENSE is present and wired", () => {
   assert.match(cargo, /license-file\s*=\s*"\.\.\/LICENSE"/);
 
   const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
-  assert.match(readme, /Snapid Source-Available Custom License/);
+  assert.match(readme, /Snapid Proprietary Source-Available License/);
 });
