@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     <footer
-      className="border-t py-10"
+      className="border-t py-8 sm:py-10"
       style={{
         backgroundColor: "var(--land-surface)",
         borderColor: "var(--land-border-strong)",
@@ -49,14 +49,14 @@ export default function Footer() {
             </p>
           </div>
 
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-6">
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-6">
             {FOOTER_LINKS.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 target={link.external ? "_blank" : undefined}
                 rel={link.external ? "noopener noreferrer" : undefined}
-                className="text-sm font-semibold transition-colors hover:text-[var(--land-ink)]"
+                className="py-1 text-sm font-semibold transition-colors hover:text-[var(--land-ink)]"
                 style={{ color: "var(--land-ink-muted)" }}
               >
                 {link.label}

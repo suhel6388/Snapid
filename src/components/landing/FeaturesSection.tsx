@@ -113,7 +113,8 @@ export default function FeaturesSection() {
     if (id === "back") {
       return {
         opacity: 0.55,
-        transform: "translateZ(-48px) translateX(-28px) translateY(-18px)",
+        transform:
+          "translateZ(-48px) translateX(calc(var(--stack-dx) * -1)) translateY(calc(var(--stack-dy) * -1))",
       };
     }
     if (id === "mid") {
@@ -124,7 +125,8 @@ export default function FeaturesSection() {
     }
     return {
       opacity: 0.76,
-      transform: "translateZ(48px) translateX(28px) translateY(20px)",
+      transform:
+        "translateZ(48px) translateX(var(--stack-dx)) translateY(var(--stack-dy))",
     };
   };
 
@@ -150,7 +152,7 @@ export default function FeaturesSection() {
     <section
       id="features"
       aria-labelledby="features-heading"
-      className="overflow-hidden border-b py-16 md:py-24"
+      className="overflow-hidden border-b py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-surface)",
         borderColor: "var(--land-border-strong)",
@@ -225,7 +227,7 @@ export default function FeaturesSection() {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setActiveLayer(layer.id)}
-                    className="flex items-center justify-between gap-4 rounded-lg p-4 text-left cursor-pointer hover:bg-[var(--land-btn-secondary-hover)]"
+                    className="flex items-center justify-between gap-3 rounded-lg p-3.5 text-left cursor-pointer hover:bg-[var(--land-btn-secondary-hover)] sm:gap-4 sm:p-4"
                     style={{
                       backgroundColor: isSelected
                         ? "var(--land-btn-secondary-bg)"
@@ -281,8 +283,8 @@ export default function FeaturesSection() {
           </div>
 
           {/* Right: 3D Floating Optical Stack */}
-          <div className="lg:col-span-6 studio-3d-scene py-8 flex items-center justify-center">
-            <div className="studio-3d-stack relative w-full max-w-[360px] aspect-[3/4]">
+          <div className="lg:col-span-6 studio-3d-scene px-4 py-6 sm:px-8 sm:py-8 flex items-center justify-center">
+            <div className="studio-3d-stack relative w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[360px] aspect-[3/4]">
               {/* Layer 1 (Back): Raw Input Plane */}
               <div
                 onClick={() => setActiveLayer("back")}
@@ -411,7 +413,7 @@ export default function FeaturesSection() {
         </div>
 
         {/* 6-Card 3D Tilt Capabilities Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch studio-3d-scene">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch studio-3d-scene">
           {FEATURES.map((item, idx) => {
             const Icon = item.icon;
             const isSignal = item.accent === "signal";

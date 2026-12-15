@@ -10,7 +10,7 @@ export default function OpenSourceSection() {
     <section
       id="open-source"
       aria-labelledby="opensource-heading"
-      className="border-b py-16 md:py-24"
+      className="border-b py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-surface)",
         borderColor: "var(--land-border-strong)",
@@ -42,7 +42,7 @@ export default function OpenSourceSection() {
                   photo creation easier for everyone.
                 </p>
 
-                <div className="pt-2 flex flex-wrap items-center gap-3">
+                <div className="pt-2 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                   <LandingButton
                     href="https://github.com/suhel6388/Snapid"
                     external
@@ -71,7 +71,7 @@ export default function OpenSourceSection() {
           <div className="lg:col-span-6">
             <MotionReveal delayMs={100}>
               <article
-                className="snapid-card-hover rounded-xl border p-6 flex flex-col gap-4"
+                className="snapid-card-hover rounded-xl border p-5 sm:p-6 flex flex-col gap-4"
                 style={{
                   backgroundColor: "var(--land-bg)",
                   borderColor: "var(--land-border-strong)",
@@ -132,7 +132,7 @@ export default function OpenSourceSection() {
                 </div>
 
                 <div
-                  className="pt-3 flex items-center justify-between border-t text-xs"
+                  className="pt-3 flex flex-wrap items-center justify-between gap-2 border-t text-xs"
                   style={{
                     fontFamily: "var(--land-font-mono)",
                     borderColor: "var(--land-border-strong)",

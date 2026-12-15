@@ -39,7 +39,7 @@ export default function DownloadSection() {
     <section
       id="downloads"
       aria-labelledby="downloads-heading"
-      className="border-b py-16 md:py-24"
+      className="border-b py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-bg)",
         borderColor: "var(--land-border-strong)",
@@ -69,11 +69,11 @@ export default function DownloadSection() {
         </MotionReveal>
 
         {/* 3 Platform Cards */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
           {/* Windows */}
           <MotionReveal delayMs={0}>
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-5 sm:p-6"
               style={{
                 backgroundColor: "var(--land-surface-low)",
                 borderColor: "var(--land-border-strong)",
@@ -141,7 +141,7 @@ export default function DownloadSection() {
           {/* macOS */}
           <MotionReveal delayMs={90}>
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-5 sm:p-6"
               style={{
                 backgroundColor: "var(--land-surface-low)",
                 borderColor: "var(--land-border-strong)",
@@ -198,9 +198,12 @@ export default function DownloadSection() {
           </MotionReveal>
 
           {/* Linux */}
-          <MotionReveal delayMs={180}>
+          <MotionReveal
+            delayMs={180}
+            className="md:col-span-2 md:mx-auto md:w-full md:max-w-[calc(50%-0.75rem)] lg:col-span-1 lg:max-w-none"
+          >
             <article
-              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-6"
+              className="snapid-card-hover flex h-full flex-col justify-between gap-6 rounded-lg border p-5 sm:p-6"
               style={{
                 backgroundColor: "var(--land-surface-low)",
                 borderColor: "var(--land-border-strong)",

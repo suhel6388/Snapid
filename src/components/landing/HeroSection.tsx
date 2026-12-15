@@ -22,7 +22,7 @@ export default function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden border-b py-16 md:py-20"
+      className="relative overflow-hidden border-b py-12 sm:py-16 md:py-20"
       style={{
         backgroundColor: "var(--land-bg)",
         borderColor: "var(--land-border-strong)",
@@ -54,7 +54,7 @@ export default function HeroSection() {
 
           <h1
             id="hero-heading"
-            className="animate-snapid-enter snapid-delay-1 min-w-0 break-words text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl"
+            className="animate-snapid-enter snapid-delay-1 min-w-0 break-words text-3xl font-bold tracking-tight sm:text-5xl md:text-6xl"
             style={{
               fontFamily: "var(--land-font-display)",
               color: "var(--land-ink)",
@@ -103,7 +103,7 @@ export default function HeroSection() {
         </div>
 
         {/* Actions */}
-        <div className="animate-snapid-enter snapid-delay-2 flex flex-wrap items-center justify-center gap-3">
+        <div className="animate-snapid-enter snapid-delay-2 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center">
           <LandingButton href="#downloads" variant="primary" size="xl">
             <Download />
             <span>Download for Free</span>
@@ -127,7 +127,7 @@ export default function HeroSection() {
         </div>
 
         {/* Trust Indicators */}
-        <ul className="animate-snapid-enter snapid-delay-3 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+        <ul className="animate-snapid-enter snapid-delay-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8">
           {TRUST_ITEMS.map((item) => {
             const Icon = item.icon;
             return (

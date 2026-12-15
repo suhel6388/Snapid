@@ -46,7 +46,7 @@ export default function FAQSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="py-16 md:py-24"
+      className="py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-bg)",
       }}
@@ -99,7 +99,7 @@ export default function FAQSection() {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold hover:bg-[var(--land-btn-secondary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:text-base"
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-semibold hover:bg-[var(--land-btn-secondary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:px-5 sm:py-4 sm:text-base"
                       style={{
                         color: "var(--land-ink)",
                         transition: "background-color 150ms ease-out",
@@ -122,7 +122,7 @@ export default function FAQSection() {
                       id={panelId}
                       role="region"
                       aria-labelledby={btnId}
-                      className="animate-snapid-enter border-t px-5 py-4 text-sm leading-relaxed"
+                      className="animate-snapid-enter border-t px-4 py-3.5 text-sm leading-relaxed sm:px-5 sm:py-4"
                       style={{
                         borderColor: "var(--land-border-strong)",
                         color: "var(--land-ink-muted)",

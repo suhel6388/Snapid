@@ -29,6 +29,29 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [mobileOpen]);
+
   return (
     <header
       className="sticky top-0 z-50 border-b backdrop-blur-md"
@@ -80,24 +103,23 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Right: Actions */}
-        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+        {/* Right: Actions (Desktop & Tablet) + Hamburger below lg */}
+        <div className="flex items-center gap-2 shrink-0">
           <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
 
-          <GithubDynamicIsland />
+          <div className="hidden md:flex items-center gap-2.5">
+            <GithubDynamicIsland />
 
-          <LandingButton href="#downloads" variant="primary" size="default">
-            <Download />
-            <span>Download Snapid</span>
-          </LandingButton>
-        </div>
+            <LandingButton href="#downloads" variant="primary" size="default">
+              <Download />
+              <span>Download Snapid</span>
+            </LandingButton>
+          </div>
 
-        {/* Mobile Controls */}
-        <div className="flex items-center gap-1.5 md:hidden">
-          <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
           <LandingButton
             variant="secondary"
             size="icon"
+            className="lg:hidden"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -107,29 +129,29 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Navigation Drawer */}
       {mobileOpen && (
         <div
-          className="animate-snapid-enter border-t px-5 py-4 md:hidden"
+          className="animate-snapid-enter border-t px-4 sm:px-6 py-4 lg:hidden"
           style={{
             backgroundColor: "var(--land-surface)",
             borderColor: "var(--land-border-strong)",
           }}
         >
-          <nav aria-label="Mobile" className="flex flex-col gap-3">
+          <nav aria-label="Mobile" className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="py-1 text-sm font-semibold"
+                className="flex min-h-11 items-center rounded-md px-2 text-sm font-semibold transition-colors hover:bg-[var(--land-btn-secondary-hover)]"
                 style={{ color: "var(--land-ink)" }}
               >
                 {item.label}
               </a>
             ))}
             <div
-              className="mt-2 flex flex-col gap-2 pt-3 border-t"
+              className="mt-2 flex flex-col gap-2 pt-3 border-t md:hidden"
               style={{ borderColor: "var(--land-border-strong)" }}
             >
               <LandingButton

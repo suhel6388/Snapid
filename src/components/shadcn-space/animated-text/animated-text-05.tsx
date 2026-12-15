@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import React, { useSyncExternalStore } from "react";
 import { motion, type Transition, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -94,46 +94,62 @@ export function TextShimmerWave({
     );
   }
 
+  const words = children.split(" ");
+
   return (
     <MotionComponent
       className={cn("relative inline-block [perspective:500px]", className)}
       style={{ color: baseColor }}
     >
-      {children.split("").map((char, i) => {
-        const delay = (i * duration * (1 / spread)) / children.length;
+      {words.map((word, wordIdx) => {
+        const wordStart = words
+          .slice(0, wordIdx)
+          .reduce((acc, prev) => acc + prev.length + 1, 0);
 
         return (
-          <motion.span
-            key={`${char}-${i}-${isDark}`}
-            className={cn(
-              "inline-block whitespace-pre [transform-style:preserve-3d]",
-              charClassName,
-            )}
-            initial={{
-              translateZ: 0,
-              scale: 1,
-              rotateY: 0,
-              color: baseColor,
-            }}
-            animate={{
-              translateZ: [0, zDistance, 0],
-              translateX: [0, xDistance, 0],
-              translateY: [0, yDistance, 0],
-              scale: [1, scaleDistance, 1],
-              rotateY: [0, rotateYDistance, 0],
-              color: [baseColor, gradientColor, baseColor],
-            }}
-            transition={{
-              duration,
-              repeat: Infinity,
-              repeatDelay: (children.length * 0.05) / spread,
-              delay,
-              ease: "easeInOut",
-              ...transition,
-            }}
-          >
-            {char}
-          </motion.span>
+          <React.Fragment key={`word-${wordIdx}`}>
+            <span className="inline-block whitespace-nowrap">
+              {word.split("").map((char, i) => {
+                const index = wordStart + i;
+                const delay = (index * duration * (1 / spread)) / children.length;
+
+                return (
+                  <motion.span
+                    key={`${char}-${index}-${isDark}`}
+                    className={cn(
+                      "inline-block [transform-style:preserve-3d]",
+                      charClassName,
+                    )}
+                    initial={{
+                      translateZ: 0,
+                      scale: 1,
+                      rotateY: 0,
+                      color: baseColor,
+                    }}
+                    animate={{
+                      translateZ: [0, zDistance, 0],
+                      translateX: [0, xDistance, 0],
+                      translateY: [0, yDistance, 0],
+                      scale: [1, scaleDistance, 1],
+                      rotateY: [0, rotateYDistance, 0],
+                      color: [baseColor, gradientColor, baseColor],
+                    }}
+                    transition={{
+                      duration,
+                      repeat: Infinity,
+                      repeatDelay: (children.length * 0.05) / spread,
+                      delay,
+                      ease: "easeInOut",
+                      ...transition,
+                    }}
+                  >
+                    {char}
+                  </motion.span>
+                );
+              })}
+            </span>
+            {wordIdx < words.length - 1 ? " " : null}
+          </React.Fragment>
         );
       })}
     </MotionComponent>

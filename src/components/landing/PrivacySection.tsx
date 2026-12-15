@@ -43,7 +43,7 @@ export default function PrivacySection() {
     <section
       id="privacy"
       aria-labelledby="privacy-heading"
-      className="border-b py-16 md:py-24"
+      className="border-b py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-surface)",
         borderColor: "var(--land-border-strong)",
@@ -55,7 +55,7 @@ export default function PrivacySection() {
           <div className="lg:col-span-5">
             <MotionReveal>
               <div
-                className="relative overflow-hidden rounded-xl border p-7 flex flex-col justify-between gap-6"
+                className="relative overflow-hidden rounded-xl border p-5 sm:p-7 flex flex-col justify-between gap-6"
                 style={{
                   backgroundColor: "var(--land-bg)",
                   borderColor: "var(--land-border-strong)",
@@ -112,6 +112,7 @@ export default function PrivacySection() {
                     external
                     variant="secondary"
                     size="lg"
+                    className="w-full sm:w-auto"
                   >
                     <Code2 />
                     <span>Explore Our Source Code</span>

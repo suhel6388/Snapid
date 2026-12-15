@@ -57,7 +57,7 @@ export default function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-heading"
-      className="border-b py-16 md:py-24"
+      className="border-b py-12 sm:py-16 md:py-24"
       style={{
         backgroundColor: "var(--land-bg)",
         borderColor: "var(--land-border-strong)",
@@ -86,16 +86,24 @@ export default function HowItWorks() {
           </div>
         </MotionReveal>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
           {STEPS.map((step, idx) => {
             const Icon = step.icon;
             const accentColor =
               step.accent === "signal" ? "var(--land-signal)" : "var(--land-primary)";
 
             return (
-              <MotionReveal key={step.number} delayMs={idx * 90}>
+              <MotionReveal
+                key={step.number}
+                delayMs={idx * 90}
+                className={
+                  idx === 2
+                    ? "md:col-span-2 md:mx-auto md:w-full md:max-w-[calc(50%-0.75rem)] lg:col-span-1 lg:max-w-none"
+                    : undefined
+                }
+              >
                 <article
-                  className="snapid-card-hover h-full rounded-xl border p-6 flex flex-col justify-between gap-6"
+                  className="snapid-card-hover h-full rounded-xl border p-5 sm:p-6 flex flex-col justify-between gap-6"
                   style={{
                     backgroundColor: "var(--land-surface-low)",
                     borderColor: "var(--land-border-strong)",

@@ -143,6 +143,7 @@ body {
   padding: 0;
   overflow-x: clip;
   scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
   background-color: var(--land-bg);
   color: var(--land-ink);
   font-family: var(--land-font-sans);
@@ -173,7 +174,13 @@ body {
   padding-inline: 1rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
+  .landing-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
   .landing-container {
     padding-inline: 2rem;
   }
@@ -277,6 +284,15 @@ html.dark .snapid-neon-text {
 /* 3D Optical Layer Stack & Tilt Cards */
 .studio-3d-scene {
   perspective: 1200px;
+  --stack-dx: 12px;
+  --stack-dy: 10px;
+}
+
+@media (min-width: 640px) {
+  .studio-3d-scene {
+    --stack-dx: 24px;
+    --stack-dy: 16px;
+  }
 }
 
 .studio-3d-stack {
@@ -290,7 +306,7 @@ html.dark .snapid-neon-text {
 }
 
 .studio-3d-layer-back {
-  transform: translateZ(-48px) translateX(-28px) translateY(-18px);
+  transform: translateZ(-48px) translateX(calc(var(--stack-dx) * -1)) translateY(calc(var(--stack-dy) * -1));
   transition: transform 380ms var(--land-ease-spring), opacity 260ms ease-out;
 }
 
@@ -300,7 +316,7 @@ html.dark .snapid-neon-text {
 }
 
 .studio-3d-layer-front {
-  transform: translateZ(72px) translateX(28px) translateY(20px);
+  transform: translateZ(72px) translateX(var(--stack-dx)) translateY(var(--stack-dy));
   transition: transform 380ms var(--land-ease-spring), opacity 260ms ease-out;
 }
 

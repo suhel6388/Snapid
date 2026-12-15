@@ -165,7 +165,7 @@ export default function WorkflowAnimation() {
       <div
         role="tablist"
         aria-label="Studio workflow stages"
-        className="inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full border"
+        className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 sm:rounded-full"
         style={{
           backgroundColor: "var(--land-surface-mid)",
           borderColor: "var(--land-border-strong)",
@@ -180,7 +180,7 @@ export default function WorkflowAnimation() {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleSelectStage(item.id)}
-              className="snapid-tab-btn px-4 py-2 rounded-full text-sm font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)]"
+              className="snapid-tab-btn cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--land-primary)] sm:rounded-full sm:px-4 sm:py-2 sm:text-sm"
             >
               {item.label}
             </button>
@@ -193,7 +193,7 @@ export default function WorkflowAnimation() {
         {/* Stage 1: Upload */}
         <article
           onClick={() => handleSelectStage(1)}
-          className="mx-auto w-full max-w-[320px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[320px] sm:max-w-[380px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-low)",
             border:
@@ -278,7 +278,7 @@ export default function WorkflowAnimation() {
         {/* Stage 2: AI Process (Focal Centerpiece) */}
         <article
           onClick={() => handleSelectStage(2)}
-          className="mx-auto w-full max-w-[380px] lg:max-w-none cursor-pointer rounded-xl p-6 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[360px] sm:max-w-[480px] lg:max-w-none cursor-pointer rounded-xl p-4 sm:p-6 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-mid)",
             border:
@@ -389,28 +389,28 @@ export default function WorkflowAnimation() {
 
             {/* Top-left floating studio pill */}
             <div
-              className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border"
+              className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 sm:top-3 sm:left-3 sm:px-3 sm:py-1.5"
               style={{
                 backgroundColor: "var(--land-overlay-pill-bg)",
                 borderColor: "var(--land-border-strong)",
               }}
             >
               <Scissors className="h-3.5 w-3.5" style={{ color: "var(--land-primary)" }} />
-              <span className="text-xs font-semibold" style={{ color: "var(--land-ink)" }}>
+              <span className="text-[11px] font-semibold sm:text-xs" style={{ color: "var(--land-ink)" }}>
                 AI Background Removal
               </span>
             </div>
 
             {/* Bottom-right floating alignment pill */}
             <div
-              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border"
+              className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 sm:bottom-3 sm:right-3 sm:px-3 sm:py-1.5"
               style={{
                 backgroundColor: "var(--land-overlay-pill-bg)",
                 borderColor: "var(--land-border-strong)",
               }}
             >
               <Crosshair className="h-3.5 w-3.5" style={{ color: "var(--land-signal)" }} />
-              <span className="text-xs font-semibold" style={{ color: "var(--land-ink)" }}>
+              <span className="text-[11px] font-semibold sm:text-xs" style={{ color: "var(--land-ink)" }}>
                 Face Alignment
               </span>
             </div>
@@ -472,7 +472,7 @@ export default function WorkflowAnimation() {
         {/* Stage 3: Export & Print */}
         <article
           onClick={() => handleSelectStage(3)}
-          className="mx-auto w-full max-w-[320px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
+          className="mx-auto w-full max-w-[320px] sm:max-w-[380px] lg:max-w-none cursor-pointer rounded-xl p-4 flex flex-col gap-4"
           style={{
             backgroundColor: "var(--land-surface-low)",
             border:
