@@ -22,6 +22,10 @@ import {
   sendDesktopNotification,
 } from "@/lib/tauri-bridge";
 import {
+  hasNotifiedVersion,
+  markVersionNotified,
+} from "@/lib/version";
+import {
   getActivePaperPreset,
   getActiveTemplateSpec,
   useStudioStore,
@@ -31,6 +35,7 @@ import PrintSheetCanvas from "./PrintSheetCanvas";
 import RightInspector from "./RightInspector";
 import ShortcutsModal from "./ShortcutsModal";
 import TopHeader from "./TopHeader";
+import UpdateModal from "./UpdateModal";
 
 const EditorCanvas = dynamic(() => import("./EditorCanvas"), {
   ssr: false,
@@ -58,7 +63,32 @@ export default function StudioShell() {
   const setExportSettings = useStudioStore((s) => s.setExportSettings);
 
   useEffect(() => {
-    getRuntimeInfo().then(setRuntimeInfo);
+    let active = true;
+    getRuntimeInfo().then(async (info) => {
+      if (!active) return;
+      setRuntimeInfo(info);
+      const result = await useStudioStore.getState().checkForUpdates({
+        currentVersion: info.version,
+        platform: info.platform,
+      });
+      if (
+        active &&
+        result.status === "update-available" &&
+        !result.skipped &&
+        result.latestVersion &&
+        !hasNotifiedVersion(result.latestVersion)
+      ) {
+        markVersionNotified(result.latestVersion);
+        useStudioStore.getState().setShowUpdateModal(true);
+        await sendDesktopNotification(
+          "Snapid Update Available",
+          `Version v${result.latestVersion} is ready to download (installed: v${result.currentVersion}).`
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const pickImageFile = useCallback(
@@ -441,6 +471,14 @@ export default function StudioShell() {
           case "shortcuts":
             s.setShowShortcutsModal(true);
             break;
+          case "check-updates":
+            s.setShowUpdateModal(true);
+            void s.checkForUpdates({
+              force: true,
+              currentVersion: runtimeInfo.version,
+              platform: runtimeInfo.platform,
+            });
+            break;
         }
       });
     })();
@@ -448,7 +486,14 @@ export default function StudioShell() {
     return () => {
       if (unlisten) unlisten();
     };
-  }, [handleExportSheet, handleExportSingle, handleOpenFile, handleRevealLastExport]);
+  }, [
+    handleExportSheet,
+    handleExportSingle,
+    handleOpenFile,
+    handleRevealLastExport,
+    runtimeInfo.platform,
+    runtimeInfo.version,
+  ]);
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-[#090a0e] dark:text-zinc-100">
@@ -496,6 +541,7 @@ export default function StudioShell() {
       </main>
 
       <ShortcutsModal />
+      <UpdateModal runtimeInfo={runtimeInfo} />
     </div>
   );
 }
