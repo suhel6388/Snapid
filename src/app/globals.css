@@ -9,6 +9,25 @@
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+@utility overlay-surface {
+  --overlay: #111622;
+  --overlay-fg: #f8fafc;
+  --overlay-raised: rgba(255, 255, 255, 0.1);
+  --overlay-muted: #94a3b8;
+  background-color: var(--overlay);
+  color: var(--overlay-fg);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 8px -2px rgba(9, 13, 22, 0.28),
+    0 16px 34px -10px rgba(9, 13, 22, 0.42);
+  color-scheme: dark;
+}
+
+@utility state-transition {
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
 :root {
   --land-bg: #f8fafc;
   --land-surface: #ffffff;

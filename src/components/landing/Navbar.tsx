@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Code2, Download, Menu, X } from "lucide-react";
+import { Download, Menu, X } from "lucide-react";
 import LandingButton from "@/components/reui/c-button-30";
 import ThemeToggleButton from "@/components/reui/c-button-61";
+import GithubDynamicIsland, { GitHubLogo } from "./GithubDynamicIsland";
 import LandingImage from "./LandingImage";
 
 const NAV_LINKS = [
@@ -93,15 +94,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
           <ThemeToggleButton className="text-[var(--land-ink-muted)] hover:text-[var(--land-ink)]" />
 
-          <LandingButton
-            href="https://github.com/suhel6388/Snapid"
-            external
-            variant="secondary"
-            size="default"
-          >
-            <Code2 />
-            <span>GitHub</span>
-          </LandingButton>
+          <GithubDynamicIsland />
 
           <LandingButton href="#downloads" variant="primary" size="default">
             <Download />
@@ -155,7 +148,7 @@ export default function Navbar() {
                 variant="secondary"
                 size="md"
               >
-                <Code2 />
+                <GitHubLogo />
                 <span>GitHub Repository</span>
               </LandingButton>
               <LandingButton
