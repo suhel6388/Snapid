@@ -2,6 +2,7 @@ import React from "react";
 import { Download, ExternalLink, Info } from "lucide-react";
 import LandingButton from "@/components/reui/c-button-30";
 import MotionReveal from "./MotionReveal";
+import ReleaseVersionBanner from "./ReleaseVersionBanner";
 
 const WINDOWS_ARTIFACT_URL =
   "https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892460733";
@@ -67,6 +68,8 @@ export default function DownloadSection() {
             </p>
           </div>
         </MotionReveal>
+
+        <ReleaseVersionBanner />
 
         {/* 3 Platform Cards */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))] items-stretch">
