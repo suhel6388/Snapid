@@ -1,7 +1,7 @@
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
     Emitter, Manager,
@@ -29,6 +29,42 @@ struct ModelDownloadProgress {
     downloaded_bytes: u64,
     total_bytes: Option<u64>,
     percent: u8,
+}
+
+#[derive(Deserialize)]
+struct GitHubAsset {
+    name: String,
+    browser_download_url: String,
+    size: u64,
+}
+
+#[derive(Deserialize)]
+struct GitHubRelease {
+    tag_name: String,
+    name: Option<String>,
+    html_url: String,
+    body: Option<String>,
+    published_at: Option<String>,
+    assets: Option<Vec<GitHubAsset>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateAssetPayload {
+    name: String,
+    download_url: String,
+    size_bytes: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateCheckPayload {
+    tag_name: String,
+    release_name: Option<String>,
+    release_url: String,
+    release_notes: Option<String>,
+    published_at: Option<String>,
+    assets: Vec<UpdateAssetPayload>,
 }
 
 fn sanitize_model_filename(file_name: &str) -> Result<String, String> {
@@ -186,6 +222,59 @@ fn delete_optional_model(app: tauri::AppHandle, file_name: String) -> Result<(),
     Ok(())
 }
 
+#[tauri::command]
+async fn check_for_updates(app: tauri::AppHandle) -> Result<Option<UpdateCheckPayload>, String> {
+    let version = app.package_info().version.to_string();
+    let client = reqwest::Client::builder()
+        .user_agent(format!("PassportPhotoStudio/{version}"))
+        .timeout(std::time::Duration::from_secs(6))
+        .build()
+        .map_err(|e| format!("Failed to initialize HTTP client: {e}"))?;
+
+    let response = client
+        .get("https://api.github.com/repos/suhel6388/Snapid/releases/latest")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| format!("Network request failed: {e}"))?;
+
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+
+    if !response.status().is_success() {
+        return Err(format!("GitHub API returned HTTP {}", response.status()));
+    }
+
+    let body = response
+        .text()
+        .await
+        .map_err(|e| format!("Failed to read release response: {e}"))?;
+
+    let release: GitHubRelease = serde_json::from_str(&body)
+        .map_err(|e| format!("Failed to parse release metadata: {e}"))?;
+
+    let assets = release
+        .assets
+        .unwrap_or_default()
+        .into_iter()
+        .map(|a| UpdateAssetPayload {
+            name: a.name,
+            download_url: a.browser_download_url,
+            size_bytes: a.size,
+        })
+        .collect();
+
+    Ok(Some(UpdateCheckPayload {
+        tag_name: release.tag_name,
+        release_name: release.name,
+        release_url: release.html_url,
+        release_notes: release.body,
+        published_at: release.published_at,
+        assets,
+    }))
+}
+
 fn build_app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let open_item = MenuItem::with_id(app, "open", "Open Photograph...", true, Some("CmdOrCtrl+O"))?;
     let export_single_item = MenuItem::with_id(
@@ -275,7 +364,17 @@ fn build_app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     )?;
 
     let shortcuts_item = MenuItem::with_id(app, "shortcuts", "Keyboard Shortcuts", true, None::<&str>)?;
-    let help_menu = Submenu::with_items(app, "Help", true, &[&shortcuts_item])?;
+    let check_updates_item = MenuItem::with_id(app, "check-updates", "Check for Updates...", true, None::<&str>)?;
+    let help_menu = Submenu::with_items(
+        app,
+        "Help",
+        true,
+        &[
+            &shortcuts_item,
+            &PredefinedMenuItem::separator(app)?,
+            &check_updates_item,
+        ],
+    )?;
 
     Menu::with_items(
         app,
@@ -308,7 +407,8 @@ pub fn run() {
             check_optional_models,
             download_optional_model,
             read_optional_model,
-            delete_optional_model
+            delete_optional_model,
+            check_for_updates
         ])
         .run(tauri::generate_context!())
         .expect("error while running Passport Photo Studio");
