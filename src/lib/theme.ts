@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 export type ThemeMode = "light" | "dark";
+export type ThemePreference = "system" | "light" | "dark";
 
 export const THEME_STORAGE_KEY = "snapid-theme";
 
@@ -17,14 +18,24 @@ export function getSystemTheme(): ThemeMode {
   return "light";
 }
 
-function getSavedTheme(): ThemeMode | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === "light" || saved === "dark" ? saved : null;
-  } catch {
-    return null;
+function parseThemePreference(value: string | null | undefined): ThemePreference {
+  if (value === "light" || value === "dark" || value === "system") {
+    return value;
   }
+  return "system";
+}
+
+function getSavedThemePreference(): ThemePreference {
+  if (typeof window === "undefined") return "system";
+  try {
+    return parseThemePreference(window.localStorage.getItem(THEME_STORAGE_KEY));
+  } catch {
+    return "system";
+  }
+}
+
+export function resolveTheme(preference: ThemePreference): ThemeMode {
+  return preference === "system" ? getSystemTheme() : preference;
 }
 
 function subscribeTheme(callback: () => void) {
@@ -33,16 +44,12 @@ function subscribeTheme(callback: () => void) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-theme-preference"],
   });
 
   const onStorage = (e: StorageEvent) => {
     if (e.key === THEME_STORAGE_KEY) {
-      const next =
-        e.newValue === "light" || e.newValue === "dark"
-          ? e.newValue
-          : getSystemTheme();
-      applyTheme(next, false);
+      applyThemePreference(parseThemePreference(e.newValue), false);
       callback();
     }
   };
@@ -53,9 +60,9 @@ function subscribeTheme(callback: () => void) {
       ? window.matchMedia("(prefers-color-scheme: dark)")
       : null;
 
-  const onSystemThemeChange = (e: MediaQueryListEvent) => {
-    if (!getSavedTheme()) {
-      applyTheme(e.matches ? "dark" : "light", false);
+  const onSystemThemeChange = () => {
+    if (getSavedThemePreference() === "system") {
+      applyThemePreference("system", false);
       callback();
     }
   };
@@ -77,25 +84,48 @@ function getThemeServerSnapshot(): ThemeMode {
   return "light";
 }
 
-export function applyTheme(theme: ThemeMode, persist = true) {
-  if (typeof document === "undefined") return;
+function getThemePreferenceSnapshot(): ThemePreference {
+  if (typeof document === "undefined") return "system";
+  return parseThemePreference(document.documentElement.dataset.themePreference);
+}
+
+function getThemePreferenceServerSnapshot(): ThemePreference {
+  return "system";
+}
+
+export function applyThemePreference(
+  preference: ThemePreference,
+  persist = true
+): ThemeMode {
+  if (typeof document === "undefined") {
+    return preference === "dark" ? "dark" : "light";
+  }
+
+  const resolved = resolveTheme(preference);
   const root = document.documentElement;
-  root.classList.toggle("dark", theme === "dark");
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
+  root.classList.toggle("dark", resolved === "dark");
+  root.dataset.theme = resolved;
+  root.dataset.themePreference = preference;
+  root.style.colorScheme = resolved;
 
   if (persist) {
     try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      window.localStorage.setItem(THEME_STORAGE_KEY, preference);
     } catch {
       // Ignore storage errors in restricted contexts
     }
   }
+
+  return resolved;
+}
+
+export function applyTheme(theme: ThemeMode, persist = true) {
+  applyThemePreference(theme, persist);
 }
 
 export function toggleTheme(): ThemeMode {
   const next: ThemeMode = getThemeSnapshot() === "dark" ? "light" : "dark";
-  applyTheme(next, true);
+  applyThemePreference(next, true);
   return next;
 }
 
@@ -106,10 +136,20 @@ export function useTheme() {
     getThemeServerSnapshot
   );
 
+  const preference = useSyncExternalStore(
+    subscribeTheme,
+    getThemePreferenceSnapshot,
+    getThemePreferenceServerSnapshot
+  );
+
   return {
     theme,
+    preference,
     isDark: theme === "dark",
-    setTheme: (next: ThemeMode) => applyTheme(next, true),
+    isSystem: preference === "system",
+    setThemePreference: (next: ThemePreference) =>
+      applyThemePreference(next, true),
+    setTheme: (next: ThemeMode) => applyThemePreference(next, true),
     toggleTheme,
   };
 }

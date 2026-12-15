@@ -37,18 +37,19 @@ export const metadata: Metadata = {
 const themeInitScript = `(() => {
   try {
     const saved = window.localStorage.getItem("snapid-theme");
+    const preference =
+      saved === "light" || saved === "dark" || saved === "system"
+        ? saved
+        : "system";
     const systemDark =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-color-scheme: dark)").matches;
     const theme =
-      saved === "light" || saved === "dark"
-        ? saved
-        : systemDark
-          ? "dark"
-          : "light";
+      preference === "system" ? (systemDark ? "dark" : "light") : preference;
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
     root.dataset.theme = theme;
+    root.dataset.themePreference = preference;
     root.style.colorScheme = theme;
   } catch {}
 })();`;

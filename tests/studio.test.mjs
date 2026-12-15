@@ -209,6 +209,21 @@ test("transparent @reui/c-button-61 theme toggle is wired across landing and des
   assert.match(toggleSrc, /bg-transparent/);
   assert.match(toggleSrc, /hover:bg-transparent/);
   assert.match(toggleSrc, /useTheme/);
+  assert.match(toggleSrc, /System/);
+
+  const themeSrc = fs.readFileSync(
+    path.join(root, "src", "lib", "theme.ts"),
+    "utf8"
+  );
+  assert.match(themeSrc, /"system"/);
+  assert.match(themeSrc, /prefers-color-scheme: dark/);
+
+  const layoutSrc = fs.readFileSync(
+    path.join(root, "src", "app", "layout.tsx"),
+    "utf8"
+  );
+  assert.match(layoutSrc, /prefers-color-scheme: dark/);
+  assert.match(layoutSrc, /"system"/);
 
   const navbarSrc = fs.readFileSync(
     path.join(root, "src", "components", "landing", "Navbar.tsx"),
