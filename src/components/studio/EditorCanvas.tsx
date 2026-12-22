@@ -2,7 +2,6 @@
 
 import React, {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -22,8 +21,13 @@ import {
 } from "lucide-react";
 import {
   buildProcessedSubjectCanvas,
+  createSubjectPreviewProcessor,
   loadImageFromBlob,
+  type SubjectPreviewProcessor,
 } from "@/lib/image-processing";
+
+const PREVIEW_MAX_DIMENSION = 960;
+const FULL_RES_REFINE_DELAY_MS = 180;
 import { getActiveTemplateSpec, useStudioStore } from "@/store/studio-store";
 import { Button } from "@/components/ui/primitives";
 
@@ -34,6 +38,13 @@ interface EditorCanvasProps {
 export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
+  const konvaImageRef = useRef<Konva.Image>(null);
+  const previewProcessorRef = useRef<SubjectPreviewProcessor | null>(null);
+  const fullResCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [displayCanvas, setDisplayCanvas] = useState<HTMLCanvasElement | null>(
+    null
+  );
   const [stageSize, setStageSize] = useState({ width: 800, height: 600 });
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isPainting, setIsPainting] = useState(false);
@@ -41,11 +52,6 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
   const lastPaintPtRef = useRef<{ x: number; y: number } | null>(null);
 
   const photo = useStudioStore((s) => s.photo);
-  const alphaMask = useStudioStore((s) => s.alphaMask);
-  const bgRemoved = useStudioStore((s) => s.bgRemoved);
-  const maskThreshold = useStudioStore((s) => s.maskThreshold);
-  const maskFeather = useStudioStore((s) => s.maskFeather);
-  const adjustments = useStudioStore((s) => s.adjustments);
   const transform = useStudioStore((s) => s.transform);
   const backgroundColor = useStudioStore((s) => s.backgroundColor);
   const activeTool = useStudioStore((s) => s.activeTool);
@@ -54,14 +60,8 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
   const canvasZoom = useStudioStore((s) => s.canvasZoom);
   const isProcessingBg = useStudioStore((s) => s.isProcessingBg);
   const bgProgress = useStudioStore((s) => s.bgProgress);
-  const attireSettings = useStudioStore((s) => s.attireSettings);
-  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
-  const extractedGarment = useStudioStore((s) => s.extractedGarment);
   const isProcessingAttire = useStudioStore((s) => s.isProcessingAttire);
   const attireProgress = useStudioStore((s) => s.attireProgress);
-
-  const deferredAdjustments = useDeferredValue(adjustments);
-  const deferredAttire = useDeferredValue(attireSettings);
 
   const templateId = useStudioStore((s) => s.templateId);
   const customWidth = useStudioStore((s) => s.customWidth);
@@ -103,40 +103,176 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Build processed subject canvas whenever source, mask, feather, adjustments, or attire change
-  const subjectCanvas = useMemo(() => {
-    if (!photo) return null;
-    return buildProcessedSubjectCanvas({
-      sourceCanvas: photo.workingCanvas,
-      alphaMask: bgRemoved ? alphaMask : null,
-      maskThreshold,
-      maskFeather,
-      adjustments: deferredAdjustments,
-      attire: deferredAttire,
-      attireSegmentation,
-      customGarment: extractedGarment,
-    });
-  }, [
-    photo,
-    alphaMask,
-    bgRemoved,
-    maskThreshold,
-    maskFeather,
-    deferredAdjustments,
-    deferredAttire,
-    attireSegmentation,
-    extractedGarment,
-  ]);
-
-  // Clean up transient processed subject canvas when replaced/unmounted
+  // Render interactive adjustments/mask updates via a staged preview processor
+  // coalesced to requestAnimationFrame (zero React re-renders during slider drag),
+  // then refine to full working resolution once idle.
   useEffect(() => {
-    return () => {
-      if (subjectCanvas) {
-        subjectCanvas.width = 0;
-        subjectCanvas.height = 0;
+    const processor = createSubjectPreviewProcessor(PREVIEW_MAX_DIMENSION);
+    previewProcessorRef.current = processor;
+
+    let rafId: number | null = null;
+    let refineTimer: number | null = null;
+    let disposed = false;
+
+    const releaseFullRes = () => {
+      const prev = fullResCanvasRef.current;
+      if (prev) {
+        prev.width = 0;
+        prev.height = 0;
+        fullResCanvasRef.current = null;
       }
     };
-  }, [subjectCanvas]);
+
+    const applyCanvasToStage = (canvas: HTMLCanvasElement | null) => {
+      const node = konvaImageRef.current;
+      if (node && canvas) {
+        node.image(canvas);
+        node.getLayer()?.draw();
+      }
+      if (displayCanvasRef.current !== canvas) {
+        displayCanvasRef.current = canvas;
+        setDisplayCanvas(canvas);
+      }
+    };
+
+    const cancelPending = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (refineTimer !== null) {
+        window.clearTimeout(refineTimer);
+        refineTimer = null;
+      }
+    };
+
+    const renderPreviewNow = () => {
+      rafId = null;
+      if (disposed) return;
+
+      const s = useStudioStore.getState();
+      if (!s.photo) {
+        releaseFullRes();
+        applyCanvasToStage(null);
+        return;
+      }
+
+      const result = processor.render({
+        sourceCanvas: s.photo.workingCanvas,
+        alphaMask: s.bgRemoved ? s.alphaMask : null,
+        maskThreshold: s.maskThreshold,
+        maskFeather: s.maskFeather,
+        adjustments: s.adjustments,
+        attire: s.attireSettings,
+        attireSegmentation: s.attireSegmentation,
+        customGarment: s.extractedGarment,
+      });
+
+      applyCanvasToStage(result.canvas);
+
+      // Schedule a full-resolution refinement only when preview was downscaled
+      const needsFullRes =
+        !s.attireSettings.enabled &&
+        Math.max(s.photo.workingWidth, s.photo.workingHeight) >
+          PREVIEW_MAX_DIMENSION;
+
+      if (needsFullRes) {
+        const expectedPhoto = s.photo;
+        const expectedMask = s.bgRemoved ? s.alphaMask : null;
+        const expectedThreshold = s.maskThreshold;
+        const expectedFeather = s.maskFeather;
+        const expectedAdjustments = s.adjustments;
+        const expectedAttire = s.attireSettings;
+        const expectedSeg = s.attireSegmentation;
+        const expectedGarment = s.extractedGarment;
+
+        refineTimer = window.setTimeout(() => {
+          refineTimer = null;
+          if (disposed) return;
+          const cur = useStudioStore.getState();
+          if (
+            cur.photo !== expectedPhoto ||
+            (cur.bgRemoved ? cur.alphaMask : null) !== expectedMask ||
+            cur.maskThreshold !== expectedThreshold ||
+            cur.maskFeather !== expectedFeather ||
+            cur.adjustments !== expectedAdjustments ||
+            cur.attireSettings !== expectedAttire ||
+            cur.attireSegmentation !== expectedSeg ||
+            cur.extractedGarment !== expectedGarment
+          ) {
+            return;
+          }
+
+          const fullCanvas = buildProcessedSubjectCanvas({
+            sourceCanvas: expectedPhoto.workingCanvas,
+            alphaMask: expectedMask,
+            maskThreshold: expectedThreshold,
+            maskFeather: expectedFeather,
+            adjustments: expectedAdjustments,
+            attire: expectedAttire,
+            attireSegmentation: expectedSeg,
+            customGarment: expectedGarment,
+          });
+          releaseFullRes();
+          fullResCanvasRef.current = fullCanvas;
+          applyCanvasToStage(fullCanvas);
+        }, FULL_RES_REFINE_DELAY_MS);
+      } else {
+        releaseFullRes();
+      }
+    };
+
+    const scheduleRender = (immediate = false) => {
+      if (refineTimer !== null) {
+        window.clearTimeout(refineTimer);
+        refineTimer = null;
+      }
+      if (immediate) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        renderPreviewNow();
+        return;
+      }
+      if (rafId === null) {
+        rafId = requestAnimationFrame(renderPreviewNow);
+      }
+    };
+
+    let prev = useStudioStore.getState();
+    scheduleRender(true);
+
+    const unsubscribe = useStudioStore.subscribe((next) => {
+      const changed =
+        next.photo !== prev.photo ||
+        next.alphaMask !== prev.alphaMask ||
+        next.bgRemoved !== prev.bgRemoved ||
+        next.maskThreshold !== prev.maskThreshold ||
+        next.maskFeather !== prev.maskFeather ||
+        next.adjustments !== prev.adjustments ||
+        next.attireSettings !== prev.attireSettings ||
+        next.attireSegmentation !== prev.attireSegmentation ||
+        next.extractedGarment !== prev.extractedGarment;
+
+      const photoChanged = next.photo !== prev.photo;
+      prev = next;
+
+      if (changed) {
+        scheduleRender(photoChanged);
+      }
+    });
+
+    return () => {
+      disposed = true;
+      unsubscribe();
+      cancelPending();
+      releaseFullRes();
+      processor.dispose();
+      previewProcessorRef.current = null;
+      displayCanvasRef.current = null;
+    };
+  }, []);
 
   // Checkerboard pattern canvas for transparent background preview
   const checkerPatternImage = useMemo(() => {
@@ -394,7 +530,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
       )}
 
       {/* Interactive React Konva Stage */}
-      {photo && subjectCanvas && subjectLayout && (
+      {photo && displayCanvas && subjectLayout && (
         <Stage
           ref={stageRef}
           width={stageSize.width}
@@ -453,7 +589,10 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
 
               {/* Subject Bitmap */}
               <KonvaImage
-                image={subjectCanvas}
+                ref={konvaImageRef}
+                image={displayCanvas}
+                width={photo.workingWidth}
+                height={photo.workingHeight}
                 x={subjectLayout.centerX}
                 y={subjectLayout.centerY}
                 offsetX={photo.workingWidth / 2}
