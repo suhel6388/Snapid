@@ -353,3 +353,46 @@ test("Tauri backend and Studio shell wire check_for_updates and UpdateModal", ()
   assert.match(shellSrc, /UpdateModal/);
   assert.match(shellSrc, /check-updates/);
 });
+
+test("adjustment sliders use staged preview processor, rAF coalescing, and isolated subscriptions", () => {
+  const procSrc = fs.readFileSync(
+    path.join(root, "src", "lib", "image-processing.ts"),
+    "utf8"
+  );
+  assert.match(procSrc, /createSubjectPreviewProcessor/);
+  assert.match(procSrc, /DEFAULT_MAX_PREVIEW_DIMENSION/);
+  assert.match(procSrc, /applyToneColorPass/);
+  assert.match(procSrc, /buildFeatheredThresholdAlpha/);
+
+  const editorSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "EditorCanvas.tsx"),
+    "utf8"
+  );
+  assert.match(editorSrc, /createSubjectPreviewProcessor/);
+  assert.match(editorSrc, /requestAnimationFrame/);
+  assert.match(editorSrc, /FULL_RES_REFINE_DELAY_MS/);
+  assert.match(editorSrc, /useStudioStore\.subscribe/);
+  assert.doesNotMatch(editorSrc, /useDeferredValue/);
+
+  const sheetSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "PrintSheetCanvas.tsx"),
+    "utf8"
+  );
+  assert.match(sheetSrc, /createSubjectPreviewProcessor/);
+  assert.match(sheetSrc, /requestAnimationFrame/);
+  assert.match(sheetSrc, /useStudioStore\.subscribe/);
+
+  const inspectorSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "RightInspector.tsx"),
+    "utf8"
+  );
+  assert.match(inspectorSrc, /const AdjustmentSlider = React\.memo/);
+  assert.match(inspectorSrc, /s\.adjustments\[field\]/);
+  assert.doesNotMatch(inspectorSrc, /const adjustments = useStudioStore/);
+
+  const primitivesSrc = fs.readFileSync(
+    path.join(root, "src", "components", "ui", "primitives.tsx"),
+    "utf8"
+  );
+  assert.match(primitivesSrc, /export const SliderControl = React\.memo/);
+});
