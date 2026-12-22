@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,7 +20,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { isWebGpuSupported } from "@/lib/bg-removal";
-import { ADJUSTMENT_PRESETS } from "@/lib/image-processing";
+import {
+  ADJUSTMENT_PRESETS,
+  type ImageAdjustments,
+} from "@/lib/image-processing";
 import {
   BUNDLED_MODELS,
   type BgModelId,
@@ -59,6 +62,46 @@ interface RightInspectorProps {
   onRevealLastExport: () => void;
   isDesktop: boolean;
 }
+
+const AdjustmentSlider = React.memo(function AdjustmentSlider({
+  field,
+  label,
+  min,
+  max,
+  step = 1,
+  unit = "",
+}: {
+  field: keyof ImageAdjustments;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  unit?: string;
+}) {
+  const value = useStudioStore((s) => s.adjustments[field]);
+  const updateAdjustments = useStudioStore((s) => s.updateAdjustments);
+  const handleChange = useCallback(
+    (next: number) => updateAdjustments({ [field]: next }),
+    [field, updateAdjustments]
+  );
+  const handleReset = useCallback(
+    () => updateAdjustments({ [field]: 0 }),
+    [field, updateAdjustments]
+  );
+
+  return (
+    <SliderControl
+      label={label}
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      unit={unit}
+      onChange={handleChange}
+      onReset={handleReset}
+    />
+  );
+});
 
 export default function RightInspector({
   onExportSingle,
@@ -122,10 +165,8 @@ export default function RightInspector({
 
   // Adjustments & Transform
   const transform = useStudioStore((s) => s.transform);
-  const adjustments = useStudioStore((s) => s.adjustments);
   const updateTransform = useStudioStore((s) => s.updateTransform);
   const resetTransform = useStudioStore((s) => s.resetTransform);
-  const updateAdjustments = useStudioStore((s) => s.updateAdjustments);
   const applyAdjustmentPreset = useStudioStore((s) => s.applyAdjustmentPreset);
   const resetAdjustments = useStudioStore((s) => s.resetAdjustments);
 
@@ -702,39 +743,29 @@ export default function RightInspector({
             {/* Skin & Detail Retouch */}
             <div className="space-y-3">
               <Label>Skin & Detail Retouch</Label>
-              <SliderControl
+              <AdjustmentSlider
+                field="skinSmoothness"
                 label="Skin Smoothness"
-                value={adjustments.skinSmoothness}
                 min={0}
                 max={100}
-                onChange={(skinSmoothness) =>
-                  updateAdjustments({ skinSmoothness })
-                }
-                onReset={() => updateAdjustments({ skinSmoothness: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="sharpness"
                 label="Sharpness"
-                value={adjustments.sharpness}
                 min={0}
                 max={100}
-                onChange={(sharpness) => updateAdjustments({ sharpness })}
-                onReset={() => updateAdjustments({ sharpness: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="clarity"
                 label="Clarity"
-                value={adjustments.clarity}
                 min={-40}
                 max={40}
-                onChange={(clarity) => updateAdjustments({ clarity })}
-                onReset={() => updateAdjustments({ clarity: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="denoise"
                 label="Noise Reduction"
-                value={adjustments.denoise}
                 min={0}
                 max={100}
-                onChange={(denoise) => updateAdjustments({ denoise })}
-                onReset={() => updateAdjustments({ denoise: 0 })}
               />
             </div>
 
@@ -743,45 +774,35 @@ export default function RightInspector({
             {/* Lighting & Tone */}
             <div className="space-y-3">
               <Label>Lighting & Tone</Label>
-              <SliderControl
+              <AdjustmentSlider
+                field="exposure"
                 label="Exposure"
-                value={adjustments.exposure}
                 min={-50}
                 max={50}
-                onChange={(exposure) => updateAdjustments({ exposure })}
-                onReset={() => updateAdjustments({ exposure: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="brightness"
                 label="Brightness"
-                value={adjustments.brightness}
                 min={-40}
                 max={40}
-                onChange={(brightness) => updateAdjustments({ brightness })}
-                onReset={() => updateAdjustments({ brightness: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="contrast"
                 label="Contrast"
-                value={adjustments.contrast}
                 min={-40}
                 max={40}
-                onChange={(contrast) => updateAdjustments({ contrast })}
-                onReset={() => updateAdjustments({ contrast: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="highlights"
                 label="Highlights"
-                value={adjustments.highlights}
                 min={-50}
                 max={50}
-                onChange={(highlights) => updateAdjustments({ highlights })}
-                onReset={() => updateAdjustments({ highlights: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="shadows"
                 label="Shadows"
-                value={adjustments.shadows}
                 min={-50}
                 max={50}
-                onChange={(shadows) => updateAdjustments({ shadows })}
-                onReset={() => updateAdjustments({ shadows: 0 })}
               />
             </div>
 
@@ -790,37 +811,29 @@ export default function RightInspector({
             {/* Color & White Balance */}
             <div className="space-y-3">
               <Label>Color & White Balance</Label>
-              <SliderControl
+              <AdjustmentSlider
+                field="saturation"
                 label="Saturation"
-                value={adjustments.saturation}
                 min={-50}
                 max={50}
-                onChange={(saturation) => updateAdjustments({ saturation })}
-                onReset={() => updateAdjustments({ saturation: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="vibrance"
                 label="Vibrance"
-                value={adjustments.vibrance}
                 min={-50}
                 max={50}
-                onChange={(vibrance) => updateAdjustments({ vibrance })}
-                onReset={() => updateAdjustments({ vibrance: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="warmth"
                 label="Warmth"
-                value={adjustments.warmth}
                 min={-40}
                 max={40}
-                onChange={(warmth) => updateAdjustments({ warmth })}
-                onReset={() => updateAdjustments({ warmth: 0 })}
               />
-              <SliderControl
+              <AdjustmentSlider
+                field="tint"
                 label="Tint (Green ↔ Magenta)"
-                value={adjustments.tint}
                 min={-40}
                 max={40}
-                onChange={(tint) => updateAdjustments({ tint })}
-                onReset={() => updateAdjustments({ tint: 0 })}
               />
             </div>
 

@@ -115,55 +115,66 @@ export const Input = React.forwardRef<
 ));
 Input.displayName = "Input";
 
-export const SliderControl = ({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  unit = "",
-  onChange,
-  onReset,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  unit?: string;
-  onChange: (value: number) => void;
-  onReset?: () => void;
-}) => (
-  <div className="space-y-1.5">
-    <div className="flex items-center justify-between text-[11px]">
-      <span className="text-zinc-700 dark:text-zinc-300 font-medium">{label}</span>
-      <div className="flex items-center gap-2">
-        <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
-          {value}
-          {unit}
-        </span>
-        {onReset && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="text-[10px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
-          >
-            Reset
-          </button>
-        )}
+export const SliderControl = React.memo(
+  ({
+    label,
+    value,
+    min,
+    max,
+    step = 1,
+    unit = "",
+    onChange,
+    onReset,
+  }: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    unit?: string;
+    onChange: (value: number) => void;
+    onReset?: () => void;
+  }) => {
+    const pct =
+      max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
+
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-zinc-700 dark:text-zinc-300 font-medium">{label}</span>
+          <div className="flex items-center gap-2">
+            <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
+              {value}
+              {unit}
+            </span>
+            {onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                className="text-[10px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          style={{
+            backgroundImage: `linear-gradient(to right, #6366f1 ${pct}%, transparent ${pct}%)`,
+          }}
+          className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 dark:bg-zinc-800 accent-indigo-500"
+        />
       </div>
-    </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-200 dark:bg-zinc-800 accent-indigo-500"
-    />
-  </div>
+    );
+  }
 );
+SliderControl.displayName = "SliderControl";
 
 export const SwitchControl = ({
   label,
