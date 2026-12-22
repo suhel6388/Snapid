@@ -4,10 +4,12 @@ import React, { useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import { Printer } from "lucide-react";
 import {
-  buildProcessedSubjectCanvas,
+  createSubjectPreviewProcessor,
   renderPrintSheetCanvas,
   renderSinglePassportCanvas,
 } from "@/lib/image-processing";
+
+const SHEET_PREVIEW_MAX_DIMENSION = 960;
 import { computePrintSheetLayout } from "@/lib/templates";
 import {
   getActivePaperPreset,
@@ -21,18 +23,9 @@ export default function PrintSheetCanvas({
   onRequestOpenFile: () => void;
 }) {
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
+  const triggerSheetRenderRef = useRef<(() => void) | null>(null);
 
   const photo = useStudioStore((s) => s.photo);
-  const alphaMask = useStudioStore((s) => s.alphaMask);
-  const bgRemoved = useStudioStore((s) => s.bgRemoved);
-  const maskThreshold = useStudioStore((s) => s.maskThreshold);
-  const maskFeather = useStudioStore((s) => s.maskFeather);
-  const adjustments = useStudioStore((s) => s.adjustments);
-  const attireSettings = useStudioStore((s) => s.attireSettings);
-  const attireSegmentation = useStudioStore((s) => s.attireSegmentation);
-  const extractedGarment = useStudioStore((s) => s.extractedGarment);
-  const transform = useStudioStore((s) => s.transform);
-  const backgroundColor = useStudioStore((s) => s.backgroundColor);
 
   const templateId = useStudioStore((s) => s.templateId);
   const customWidth = useStudioStore((s) => s.customWidth);
@@ -45,7 +38,6 @@ export default function PrintSheetCanvas({
   const sheetMarginMm = useStudioStore((s) => s.sheetMarginMm);
   const sheetGapMm = useStudioStore((s) => s.sheetGapMm);
   const requestedCopies = useStudioStore((s) => s.requestedCopies);
-  const showCutMarks = useStudioStore((s) => s.showCutMarks);
 
   const templateSpec = useMemo(
     () =>
@@ -85,77 +77,147 @@ export default function PrintSheetCanvas({
     ]
   );
 
+  // Coalesce print-sheet preview renders through a reusable staged processor on rAF
+  // so dragging adjustment sliders stays smooth in sheet view as well.
   useEffect(() => {
-    const dest = previewCanvasRef.current;
-    if (!photo || !dest) return;
+    const processor = createSubjectPreviewProcessor(SHEET_PREVIEW_MAX_DIMENSION);
+    let rafId: number | null = null;
+    let disposed = false;
 
-    const subject = buildProcessedSubjectCanvas({
-      sourceCanvas: photo.workingCanvas,
-      alphaMask: bgRemoved ? alphaMask : null,
-      maskThreshold,
-      maskFeather,
-      adjustments,
-      attire: attireSettings,
-      attireSegmentation,
-      customGarment: extractedGarment,
+    const renderNow = () => {
+      rafId = null;
+      if (disposed) return;
+
+      const dest = previewCanvasRef.current;
+      const s = useStudioStore.getState();
+      if (!s.photo || !dest) return;
+
+      const spec = getActiveTemplateSpec({
+        templateId: s.templateId,
+        customWidth: s.customWidth,
+        customHeight: s.customHeight,
+        customUnit: s.customUnit,
+        customDpi: s.customDpi,
+      });
+      const activePaper = getActivePaperPreset(s.paperId);
+
+      const { canvas: subject } = processor.render({
+        sourceCanvas: s.photo.workingCanvas,
+        alphaMask: s.bgRemoved ? s.alphaMask : null,
+        maskThreshold: s.maskThreshold,
+        maskFeather: s.maskFeather,
+        adjustments: s.adjustments,
+        attire: s.attireSettings,
+        attireSegmentation: s.attireSegmentation,
+        customGarment: s.extractedGarment,
+      });
+
+      const single = renderSinglePassportCanvas({
+        subjectCanvas: subject,
+        targetWidthPx: Math.max(120, Math.round(spec.widthPx / 2)),
+        targetHeightPx: Math.max(120, Math.round(spec.heightPx / 2)),
+        backgroundColor:
+          s.backgroundColor === "transparent" ? "#FFFFFF" : s.backgroundColor,
+        transform: s.transform,
+      });
+
+      const { canvas: sheet } = renderPrintSheetCanvas({
+        singlePhotoCanvas: single,
+        paper: activePaper,
+        landscape: s.paperLandscape,
+        photoWidthMm: spec.widthMm,
+        photoHeightMm: spec.heightMm,
+        dpi: 150,
+        marginMm: s.sheetMarginMm,
+        gapMm: s.sheetGapMm,
+        requestedCopies: s.requestedCopies,
+        showCutMarks: s.showCutMarks,
+      });
+
+      if (dest.width !== sheet.width || dest.height !== sheet.height) {
+        dest.width = sheet.width;
+        dest.height = sheet.height;
+      }
+      const ctx = dest.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(sheet, 0, 0);
+      }
+
+      single.width = 0;
+      single.height = 0;
+      sheet.width = 0;
+      sheet.height = 0;
+    };
+
+    const scheduleRender = (immediate = false) => {
+      if (immediate) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        renderNow();
+        return;
+      }
+      if (rafId === null) {
+        rafId = requestAnimationFrame(renderNow);
+      }
+    };
+
+    let prev = useStudioStore.getState();
+    triggerSheetRenderRef.current = () => scheduleRender(true);
+    scheduleRender(true);
+
+    const unsubscribe = useStudioStore.subscribe((next) => {
+      const changed =
+        next.photo !== prev.photo ||
+        next.alphaMask !== prev.alphaMask ||
+        next.bgRemoved !== prev.bgRemoved ||
+        next.maskThreshold !== prev.maskThreshold ||
+        next.maskFeather !== prev.maskFeather ||
+        next.adjustments !== prev.adjustments ||
+        next.attireSettings !== prev.attireSettings ||
+        next.attireSegmentation !== prev.attireSegmentation ||
+        next.extractedGarment !== prev.extractedGarment ||
+        next.transform !== prev.transform ||
+        next.backgroundColor !== prev.backgroundColor ||
+        next.templateId !== prev.templateId ||
+        next.customWidth !== prev.customWidth ||
+        next.customHeight !== prev.customHeight ||
+        next.customUnit !== prev.customUnit ||
+        next.customDpi !== prev.customDpi ||
+        next.paperId !== prev.paperId ||
+        next.paperLandscape !== prev.paperLandscape ||
+        next.sheetMarginMm !== prev.sheetMarginMm ||
+        next.sheetGapMm !== prev.sheetGapMm ||
+        next.requestedCopies !== prev.requestedCopies ||
+        next.showCutMarks !== prev.showCutMarks;
+
+      const photoChanged = next.photo !== prev.photo;
+      prev = next;
+
+      if (changed) {
+        scheduleRender(photoChanged);
+      }
     });
 
-    const single = renderSinglePassportCanvas({
-      subjectCanvas: subject,
-      targetWidthPx: Math.max(120, Math.round(templateSpec.widthPx / 2)),
-      targetHeightPx: Math.max(120, Math.round(templateSpec.heightPx / 2)),
-      backgroundColor:
-        backgroundColor === "transparent" ? "#FFFFFF" : backgroundColor,
-      transform,
-    });
+    return () => {
+      disposed = true;
+      unsubscribe();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+      processor.dispose();
+      triggerSheetRenderRef.current = null;
+    };
+  }, []);
 
-    const { canvas: sheet } = renderPrintSheetCanvas({
-      singlePhotoCanvas: single,
-      paper,
-      landscape: paperLandscape,
-      photoWidthMm: templateSpec.widthMm,
-      photoHeightMm: templateSpec.heightMm,
-      dpi: 150,
-      marginMm: sheetMarginMm,
-      gapMm: sheetGapMm,
-      requestedCopies,
-      showCutMarks,
-    });
-
-    dest.width = sheet.width;
-    dest.height = sheet.height;
-    const ctx = dest.getContext("2d");
-    if (ctx) {
-      ctx.drawImage(sheet, 0, 0);
+  // Ensure newly mounted canvas paints immediately when a photo is first loaded
+  const hasPhoto = Boolean(photo);
+  useEffect(() => {
+    if (hasPhoto) {
+      triggerSheetRenderRef.current?.();
     }
-
-    // Clean up offscreen canvases
-    subject.width = 0;
-    subject.height = 0;
-    single.width = 0;
-    single.height = 0;
-    sheet.width = 0;
-    sheet.height = 0;
-  }, [
-    photo,
-    alphaMask,
-    bgRemoved,
-    maskThreshold,
-    maskFeather,
-    adjustments,
-    attireSettings,
-    attireSegmentation,
-    extractedGarment,
-    transform,
-    backgroundColor,
-    templateSpec,
-    paper,
-    paperLandscape,
-    sheetMarginMm,
-    sheetGapMm,
-    requestedCopies,
-    showCutMarks,
-  ]);
+  }, [hasPhoto]);
 
   if (!photo) {
     return (
