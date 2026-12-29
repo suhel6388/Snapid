@@ -2,6 +2,8 @@ name: Build & Package Desktop Apps
 
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -65,6 +67,7 @@ jobs:
   package:
     name: Package (${{ matrix.platform }})
     needs: verify
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -168,38 +171,122 @@ jobs:
           retention-days: 14
 
   summary-and-release:
-    name: Package Summary & Tag Release
-    needs: package
+    name: Package Summary & Publish Latest Release
+    needs: [verify, package]
+    if: >-
+      ${{
+        !cancelled() &&
+        needs.verify.result == 'success' &&
+        (github.event_name == 'workflow_dispatch' ||
+         github.ref == 'refs/heads/main' ||
+         startsWith(github.ref, 'refs/tags/v'))
+      }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag, version, and latest status
+        id: release_meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+            VERSION="${RELEASE_TAG#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+            RELEASE_TAG="v${VERSION}"
+          fi
+
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE="true"
+            MAKE_LATEST="false"
+          else
+            PRERELEASE="false"
+            if CURRENT_LATEST="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name // empty' 2>/dev/null)" && [[ -n "${CURRENT_LATEST}" ]]; then
+              CURRENT_VER="${CURRENT_LATEST#v}"
+              HIGHEST="$(printf '%s\n%s\n' "${CURRENT_VER}" "${VERSION}" | sort -V | tail -n1)"
+              if [[ "${HIGHEST}" == "${VERSION}" ]]; then
+                MAKE_LATEST="true"
+              else
+                MAKE_LATEST="false"
+              fi
+            else
+              MAKE_LATEST="true"
+            fi
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "make_latest=${MAKE_LATEST}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${RELEASE_TAG} version=${VERSION} prerelease=${PRERELEASE} make_latest=${MAKE_LATEST}"
+
       - name: Download packaged artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Collect installers, compute SHA-256 & write summary
+      - name: Normalize canonical installer names, compute SHA-256 & write notes
         run: |
           mkdir -p release-assets
-          find dist -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' \) -exec cp -t release-assets {} +
+
+          copy_canonical() {
+            local pattern="$1"
+            local dest_name="$2"
+            local found
+            found="$(find dist -type f -name "$pattern" | head -n 1 || true)"
+            if [[ -n "$found" ]]; then
+              cp "$found" "release-assets/${dest_name}"
+              echo "Prepared ${dest_name} from $(basename "$found")"
+            else
+              echo "Warning: No artifact matched ${pattern}"
+            fi
+          }
+
+          copy_canonical '*.AppImage' 'Snapid-linux-x64.AppImage'
+          copy_canonical '*.deb' 'Snapid-linux-x64.deb'
+          copy_canonical '*.dmg' 'Snapid-macos-universal.dmg'
+          copy_canonical '*.exe' 'Snapid-windows-x64-setup.exe'
+          copy_canonical '*.msi' 'Snapid-windows-x64.msi'
+
+          asset_count="$(find release-assets -type f | wc -l)"
+          if [[ "$asset_count" -eq 0 ]]; then
+            echo "Error: No installer artifacts were downloaded."
+            exit 1
+          fi
 
           (cd release-assets && sha256sum -- * > ../SHA256SUMS.txt)
 
+          VERSION="${{ steps.release_meta.outputs.version }}"
+          TAG="${{ steps.release_meta.outputs.tag }}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          RUN_URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          DL_BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+
           {
-            echo "## Cross-Platform Packages Built"
+            echo "## Snapid v${VERSION} Desktop Installers"
             echo ""
-            echo "| Installer File | Size | SHA-256 |"
-            echo "| :--- | ---: | :--- |"
+            echo "Direct public downloads (no GitHub sign-in required). Built from commit [\`${SHORT_SHA}\`](${RUN_URL})."
+            echo ""
+            echo "| Installer | Size | SHA-256 | Download |"
+            echo "| :--- | ---: | :--- | :--- |"
             while IFS= read -r line; do
               hash="${line%% *}"
               file="${line#*  }"
               bytes=$(stat -c%s "release-assets/$file")
               mb=$(awk -v b="$bytes" 'BEGIN { printf "%.2f MB", b / 1048576 }')
-              echo "| \`$file\` | $mb | \`$hash\` |"
+              echo "| \`$file\` | $mb | \`$hash\` | [Download](${DL_BASE}/${file}) |"
             done < SHA256SUMS.txt
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo ""
+            echo "Verify checksums with \`sha256sum -c SHA256SUMS.txt\` (or \`Get-FileHash\` on Windows)."
+          } > release-notes.md
+
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload SHA-256 checksums
         uses: actions/upload-artifact@v4
@@ -208,10 +295,20 @@ jobs:
           path: SHA256SUMS.txt
           retention-days: 14
 
-      - name: Publish GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish or Update GitHub Release
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: Snapid v${{ steps.release_meta.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: ${{ steps.release_meta.outputs.prerelease }}
+          make_latest: ${{ steps.release_meta.outputs.make_latest }}
+          overwrite_files: true
+          fail_on_unmatched_files: true
           generate_release_notes: true
           files: |
             release-assets/*
