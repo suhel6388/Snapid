@@ -254,6 +254,8 @@ async function fetchStaticVersionManifest(): Promise<RawReleaseResponse | null> 
   }
 }
 
+let inflightUpdateCheck: Promise<UpdateCheckResult> | null = null;
+
 export async function checkForAppUpdates(options?: {
   currentVersion?: string;
   platform?: string;
@@ -269,22 +271,106 @@ export async function checkForAppUpdates(options?: {
   if (!options?.force) {
     const cached = readCachedUpdate(currentVersion);
     if (cached) return cached;
+    if (inflightUpdateCheck) return inflightUpdateCheck;
   }
 
-  if (isTauriEnvironment()) {
+  const run = (async (): Promise<UpdateCheckResult> => {
+    if (isTauriEnvironment()) {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const payload = await invoke<RawReleaseResponse | null>(
+          "check_for_updates"
+        );
+        const result = evaluateReleaseAgainstVersion(
+          payload,
+          currentVersion,
+          platform
+        );
+        writeCachedUpdate(result);
+        return result;
+      } catch {
+        return {
+          status: "offline",
+          currentVersion,
+          latestVersion: null,
+          releaseName: null,
+          releaseUrl: RELEASES_PAGE_URL,
+          downloadUrl: RELEASES_PAGE_URL,
+          releaseNotes: null,
+          publishedAt: null,
+          assets: [],
+          checkedAt: Date.now(),
+          skipped: false,
+        };
+      }
+    }
+
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      const payload = await invoke<RawReleaseResponse | null>(
-        "check_for_updates"
-      );
-      const result = evaluateReleaseAgainstVersion(
-        payload,
-        currentVersion,
-        platform
-      );
+      const signal =
+        typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+          ? AbortSignal.timeout(5000)
+          : undefined;
+      const response = await fetch(GITHUB_RELEASES_API_URL, {
+        headers: { Accept: "application/vnd.github+json" },
+        signal,
+      });
+
+      if (response.status === 404) {
+        const manifest = await fetchStaticVersionManifest();
+        return evaluateReleaseAgainstVersion(
+          manifest,
+          currentVersion,
+          platform
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = (await response.json()) as {
+        tag_name?: string;
+        name?: string | null;
+        html_url?: string;
+        body?: string | null;
+        published_at?: string | null;
+        assets?: Array<{
+          name: string;
+          browser_download_url: string;
+          size: number;
+        }>;
+      };
+
+      const raw: RawReleaseResponse | null = data.tag_name
+        ? {
+            tagName: data.tag_name,
+            releaseName: data.name ?? null,
+            releaseUrl: data.html_url || RELEASES_PAGE_URL,
+            releaseNotes: data.body ?? null,
+            publishedAt: data.published_at ?? null,
+            assets: (data.assets ?? []).map((a) => ({
+              name: a.name,
+              downloadUrl: a.browser_download_url,
+              sizeBytes: a.size,
+            })),
+          }
+        : null;
+
+      const result = evaluateReleaseAgainstVersion(raw, currentVersion, platform);
       writeCachedUpdate(result);
       return result;
     } catch {
+      const manifest = await fetchStaticVersionManifest();
+      if (manifest && normalizeVersion(manifest.tagName) !== currentVersion) {
+        const result = evaluateReleaseAgainstVersion(
+          manifest,
+          currentVersion,
+          platform
+        );
+        writeCachedUpdate(result);
+        return result;
+      }
+
       return {
         status: "offline",
         currentVersion,
@@ -299,88 +385,14 @@ export async function checkForAppUpdates(options?: {
         skipped: false,
       };
     }
-  }
+  })();
 
-  try {
-    const signal =
-      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-        ? AbortSignal.timeout(5000)
-        : undefined;
-    const response = await fetch(GITHUB_RELEASES_API_URL, {
-      headers: { Accept: "application/vnd.github+json" },
-      signal,
+  if (!options?.force) {
+    inflightUpdateCheck = run.finally(() => {
+      inflightUpdateCheck = null;
     });
-
-    if (response.status === 404) {
-      const manifest = await fetchStaticVersionManifest();
-      const result = evaluateReleaseAgainstVersion(
-        manifest,
-        currentVersion,
-        platform
-      );
-      writeCachedUpdate(result);
-      return result;
-    }
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = (await response.json()) as {
-      tag_name?: string;
-      name?: string | null;
-      html_url?: string;
-      body?: string | null;
-      published_at?: string | null;
-      assets?: Array<{
-        name: string;
-        browser_download_url: string;
-        size: number;
-      }>;
-    };
-
-    const raw: RawReleaseResponse | null = data.tag_name
-      ? {
-          tagName: data.tag_name,
-          releaseName: data.name ?? null,
-          releaseUrl: data.html_url || RELEASES_PAGE_URL,
-          releaseNotes: data.body ?? null,
-          publishedAt: data.published_at ?? null,
-          assets: (data.assets ?? []).map((a) => ({
-            name: a.name,
-            downloadUrl: a.browser_download_url,
-            sizeBytes: a.size,
-          })),
-        }
-      : null;
-
-    const result = evaluateReleaseAgainstVersion(raw, currentVersion, platform);
-    writeCachedUpdate(result);
-    return result;
-  } catch {
-    const manifest = await fetchStaticVersionManifest();
-    if (manifest && normalizeVersion(manifest.tagName) !== currentVersion) {
-      const result = evaluateReleaseAgainstVersion(
-        manifest,
-        currentVersion,
-        platform
-      );
-      writeCachedUpdate(result);
-      return result;
-    }
-
-    return {
-      status: "offline",
-      currentVersion,
-      latestVersion: null,
-      releaseName: null,
-      releaseUrl: RELEASES_PAGE_URL,
-      downloadUrl: RELEASES_PAGE_URL,
-      releaseNotes: null,
-      publishedAt: null,
-      assets: [],
-      checkedAt: Date.now(),
-      skipped: false,
-    };
+    return inflightUpdateCheck;
   }
+
+  return run;
 }
