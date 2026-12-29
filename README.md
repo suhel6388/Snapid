@@ -6,33 +6,34 @@
 
 Offline-first cross-platform desktop application for creating Indian and international passport/ID photos, powered by **Tauri 2**, **Next.js (static export)**, **React Konva**, **ONNX Runtime Web**, and **Rust**.
 
-## Download Desktop Installers (v1.0.0)
+## Download Desktop Installers (Latest Release)
 
-Download prebuilt installers directly from the latest **[Build & Package Run (#152)](https://github.com/suhel6388/Snapid/actions/runs/49560868819)** artifacts (GitHub sign-in required for Actions artifacts) or **[GitHub Releases](https://github.com/suhel6388/Snapid/releases/latest)**:
+Download prebuilt installers directly from the latest public **[GitHub Release](https://github.com/suhel6388/Snapid/releases/latest)** (no GitHub sign-in required, never expires):
 
-| Platform | Installer File | Size | SHA-256 | Download |
-| :--- | :--- | ---: | :--- | :--- |
-| **Linux (AppImage)** | `Passport Photo Studio_1.0.0_amd64.AppImage` | 135.36 MB | `d93dd0e401a021a493e08aeb293fec91783696af365acaab4f0330cb89cf42e3` | [Download Linux](https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892155763) |
-| **Linux (Debian/Ubuntu)** | `Passport Photo Studio_1.0.0_amd64.deb` | 61.12 MB | `a210f9e57ac2a4c2c4226dc42be3caf8fcb16142bec3ce22568797c5ff7449be` | [Download Linux](https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892155763) |
-| **macOS (Universal Apple Silicon + Intel)** | `Passport Photo Studio_1.0.0_universal.dmg` | 119.45 MB | `8124bb344c01695fc124dbff846d3751ba71bc7a5b9fb56468da0d902877f636` | [Download macOS](https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892094180) |
-| **Windows (NSIS Installer)** | `Passport Photo Studio_1.0.0_x64-setup.exe` | 58.10 MB | `fca6cac142404d217b16713f805360d662ca9bfbcca1d13e67cebd39cbbc7dfd` | [Download Windows](https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892460733) |
-| **Windows (MSI Installer)** | `Passport Photo Studio_1.0.0_x64_en-US.msi` | 59.21 MB | `dd7715d6995aa94c1141af34c8c13f6ad2b6a7f4ce553ed18bb7d403564a98bc` | [Download Windows](https://github.com/suhel6388/Snapid/actions/runs/49560868819/artifacts/16892460733) |
+| Platform | Installer File | Download |
+| :--- | :--- | :--- |
+| **Linux (AppImage)** | `Snapid-linux-x64.AppImage` | [Download Linux AppImage](https://github.com/suhel6388/Snapid/releases/latest/download/Snapid-linux-x64.AppImage) |
+| **Linux (Debian/Ubuntu)** | `Snapid-linux-x64.deb` | [Download Linux .deb](https://github.com/suhel6388/Snapid/releases/latest/download/Snapid-linux-x64.deb) |
+| **macOS (Universal Apple Silicon + Intel)** | `Snapid-macos-universal.dmg` | [Download macOS .dmg](https://github.com/suhel6388/Snapid/releases/latest/download/Snapid-macos-universal.dmg) |
+| **Windows (NSIS Installer)** | `Snapid-windows-x64-setup.exe` | [Download Windows .exe](https://github.com/suhel6388/Snapid/releases/latest/download/Snapid-windows-x64-setup.exe) |
+| **Windows (MSI Installer)** | `Snapid-windows-x64.msi` | [Download Windows .msi](https://github.com/suhel6388/Snapid/releases/latest/download/Snapid-windows-x64.msi) |
+| **Checksums** | `SHA256SUMS.txt` | [Download SHA-256 Checksums](https://github.com/suhel6388/Snapid/releases/latest/download/SHA256SUMS.txt) |
 
 ### Quick Install & Checksum Verification
 - **Linux AppImage:**
   ```bash
-  sha256sum "Passport Photo Studio_1.0.0_amd64.AppImage"
-  chmod +x "Passport Photo Studio_1.0.0_amd64.AppImage"
-  ./"Passport Photo Studio_1.0.0_amd64.AppImage"
+  sha256sum -c SHA256SUMS.txt --ignore-missing
+  chmod +x Snapid-linux-x64.AppImage
+  ./Snapid-linux-x64.AppImage
   ```
 - **Linux `.deb`:**
   ```bash
-  sudo apt install ./"Passport Photo Studio_1.0.0_amd64.deb"
+  sudo apt install ./Snapid-linux-x64.deb
   ```
-- **macOS `.dmg`:** Open the `.dmg` and drag **Passport Photo Studio** to **Applications** (supports both Apple Silicon and Intel Macs).
-- **Windows `.exe` / `.msi`:** Run either installer (`x64-setup.exe` for per-user setup or `x64_en-US.msi` for standard Windows Installer).
+- **macOS `.dmg`:** Open `Snapid-macos-universal.dmg` and drag **Passport Photo Studio** to **Applications** (supports both Apple Silicon and Intel Macs).
+- **Windows `.exe` / `.msi`:** Run either `Snapid-windows-x64-setup.exe` (per-user setup) or `Snapid-windows-x64.msi` (standard Windows Installer).
 
-> **Note:** Every push automatically builds and uploads these packages under **GitHub Actions → Artifacts**, and pushing a `v*` tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) publishes them directly to **GitHub Releases** alongside `SHA256SUMS.txt`.
+> **Automated Releases:** Every push to `main` (or manual workflow run) builds all platforms and publishes/updates the `v<version>` GitHub Release with canonical public links and `SHA256SUMS.txt`. Bump `version` (or push a `v*` tag such as `git tag v1.0.1 && git push origin v1.0.1`) to cut a new latest release.
 
 ## Key Feature
 
