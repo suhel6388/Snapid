@@ -1,7 +1,27 @@
 export const APP_VERSION = "1.0.0";
 export const GITHUB_REPO = "suhel6388/Snapid";
 export const GITHUB_RELEASES_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+export const RELEASES_LIST_URL = `https://github.com/${GITHUB_REPO}/releases`;
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases/latest`;
+export const RELEASES_LATEST_DOWNLOAD_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download`;
+
+export const RELEASE_ASSET_NAMES = {
+  windowsExe: "Snapid-windows-x64-setup.exe",
+  windowsMsi: "Snapid-windows-x64.msi",
+  macosDmg: "Snapid-macos-universal.dmg",
+  linuxAppImage: "Snapid-linux-x64.AppImage",
+  linuxDeb: "Snapid-linux-x64.deb",
+  checksums: "SHA256SUMS.txt",
+} as const;
+
+export const RELEASE_DOWNLOAD_URLS = {
+  windowsExe: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.windowsExe}`,
+  windowsMsi: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.windowsMsi}`,
+  macosDmg: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.macosDmg}`,
+  linuxAppImage: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.linuxAppImage}`,
+  linuxDeb: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.linuxDeb}`,
+  checksums: `${RELEASES_LATEST_DOWNLOAD_URL}/${RELEASE_ASSET_NAMES.checksums}`,
+} as const;
 
 export const UPDATE_CACHE_KEY = "snapid-update-cache";
 export const SKIPPED_VERSION_KEY = "snapid-skipped-version";
@@ -135,6 +155,63 @@ export function pickPlatformDownloadUrl(
   }
 
   return fallbackUrl;
+}
+
+export interface ResolvedAssetLink {
+  url: string;
+  sizeBytes: number | null;
+  available: boolean;
+}
+
+export interface ResolvedPlatformDownloads {
+  windowsExe: ResolvedAssetLink;
+  windowsMsi: ResolvedAssetLink;
+  macosDmg: ResolvedAssetLink;
+  linuxAppImage: ResolvedAssetLink;
+  linuxDeb: ResolvedAssetLink;
+  checksumsUrl: string;
+}
+
+function findMatchingAsset(
+  assets: ReleaseAsset[],
+  pattern: RegExp,
+  fallbackUrl: string
+): ResolvedAssetLink {
+  const hit = assets.find((a) => pattern.test(a.name) && a.downloadUrl);
+  if (hit) {
+    return {
+      url: hit.downloadUrl,
+      sizeBytes: hit.sizeBytes > 0 ? hit.sizeBytes : null,
+      available: true,
+    };
+  }
+  return {
+    url: fallbackUrl,
+    sizeBytes: null,
+    available: false,
+  };
+}
+
+export function resolvePlatformDownloadUrls(
+  assets: ReleaseAsset[],
+  fallbackUrl = RELEASES_LIST_URL
+): ResolvedPlatformDownloads {
+  return {
+    windowsExe: findMatchingAsset(assets, /\.exe$/i, fallbackUrl),
+    windowsMsi: findMatchingAsset(assets, /\.msi$/i, fallbackUrl),
+    macosDmg: findMatchingAsset(assets, /\.dmg$/i, fallbackUrl),
+    linuxAppImage: findMatchingAsset(assets, /\.AppImage$/i, fallbackUrl),
+    linuxDeb: findMatchingAsset(assets, /\.deb$/i, fallbackUrl),
+    checksumsUrl:
+      assets.find((a) => /SHA256SUMS\.txt$/i.test(a.name) && a.downloadUrl)
+        ?.downloadUrl ?? fallbackUrl,
+  };
+}
+
+export function formatAssetSize(sizeBytes: number | null): string | null {
+  if (!sizeBytes || sizeBytes <= 0) return null;
+  const mb = sizeBytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(mb >= 100 ? 0 : 1)} MB` : `${Math.round(sizeBytes / 1024)} KB`;
 }
 
 export function getSkippedVersion(): string | null {
