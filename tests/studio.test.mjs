@@ -4,10 +4,14 @@ import path from "node:path";
 import test from "node:test";
 import {
   APP_VERSION,
+  RELEASE_ASSET_NAMES,
+  RELEASE_DOWNLOAD_URLS,
   compareSemver,
   evaluateReleaseAgainstVersion,
+  formatAssetSize,
   isNewerVersion,
   pickPlatformDownloadUrl,
+  resolvePlatformDownloadUrls,
 } from "../src/lib/version.ts";
 
 const root = process.cwd();
@@ -165,9 +169,20 @@ test("landing page, studio route, and hero portrait assets export cleanly", () =
     path.join(root, "src", "components", "landing", "DownloadSection.tsx"),
     "utf8"
   );
-  assert.match(downloadSrc, /artifacts\/16892460733/);
-  assert.match(downloadSrc, /artifacts\/16892094180/);
-  assert.match(downloadSrc, /artifacts\/16892155763/);
+  const downloadCardsSrc = fs.readFileSync(
+    path.join(root, "src", "components", "landing", "DownloadCards.tsx"),
+    "utf8"
+  );
+  const readmeSrc = fs.readFileSync(path.join(root, "README.md"), "utf8");
+
+  assert.doesNotMatch(downloadSrc, /actions\/runs\/\d+\/artifacts/);
+  assert.doesNotMatch(downloadCardsSrc, /actions\/runs\/\d+\/artifacts/);
+  assert.doesNotMatch(readmeSrc, /actions\/runs\/\d+\/artifacts/);
+  assert.match(downloadSrc, /DownloadCards/);
+  assert.match(downloadCardsSrc, /RELEASE_DOWNLOAD_URLS/);
+  assert.match(readmeSrc, /releases\/latest\/download\/Snapid-windows-x64-setup\.exe/);
+  assert.match(readmeSrc, /releases\/latest\/download\/Snapid-macos-universal\.dmg/);
+  assert.match(readmeSrc, /releases\/latest\/download\/Snapid-linux-x64\.AppImage/);
 });
 
 test("landing page images have optimized AVIF/WebP variants within strict size budgets", () => {
@@ -395,4 +410,51 @@ test("adjustment sliders use staged preview processor, rAF coalescing, and isola
     "utf8"
   );
   assert.match(primitivesSrc, /export const SliderControl = React\.memo/);
+});
+
+test("release workflow publishes latest GitHub Releases and canonical download helpers resolve assets", () => {
+  const workflowSrc = fs.readFileSync(
+    path.join(root, ".github", "workflows", "build.yml"),
+    "utf8"
+  );
+  assert.match(workflowSrc, /softprops\/action-gh-release@v2/);
+  assert.match(workflowSrc, /make_latest:\s*\$\{\{/);
+  assert.match(workflowSrc, /refs\/heads\/main/);
+  assert.match(workflowSrc, /workflow_dispatch/);
+  assert.match(workflowSrc, /Snapid-windows-x64-setup\.exe/);
+  assert.match(workflowSrc, /Snapid-windows-x64\.msi/);
+  assert.match(workflowSrc, /Snapid-macos-universal\.dmg/);
+  assert.match(workflowSrc, /Snapid-linux-x64\.AppImage/);
+  assert.match(workflowSrc, /Snapid-linux-x64\.deb/);
+  assert.doesNotMatch(workflowSrc, /if:\s*startsWith\(github\.ref,\s*'refs\/tags\/v'\)/);
+
+  assert.equal(
+    RELEASE_DOWNLOAD_URLS.windowsExe,
+    `https://github.com/suhel6388/Snapid/releases/latest/download/${RELEASE_ASSET_NAMES.windowsExe}`
+  );
+
+  const canonicalResolved = resolvePlatformDownloadUrls([
+    {
+      name: RELEASE_ASSET_NAMES.windowsExe,
+      downloadUrl: "https://example.com/win.exe",
+      sizeBytes: 60_000_000,
+    },
+    {
+      name: RELEASE_ASSET_NAMES.macosDmg,
+      downloadUrl: "https://example.com/mac.dmg",
+      sizeBytes: 120_000_000,
+    },
+    {
+      name: RELEASE_ASSET_NAMES.checksums,
+      downloadUrl: "https://example.com/SHA256SUMS.txt",
+      sizeBytes: 512,
+    },
+  ]);
+  assert.equal(canonicalResolved.windowsExe.available, true);
+  assert.equal(canonicalResolved.windowsExe.url, "https://example.com/win.exe");
+  assert.equal(canonicalResolved.macosDmg.available, true);
+  assert.equal(canonicalResolved.linuxAppImage.available, false);
+  assert.equal(canonicalResolved.checksumsUrl, "https://example.com/SHA256SUMS.txt");
+  assert.equal(formatAssetSize(120 * 1024 * 1024), "120 MB");
+  assert.equal(formatAssetSize(58.5 * 1024 * 1024), "58.5 MB");
 });
