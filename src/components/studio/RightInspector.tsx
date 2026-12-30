@@ -20,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { isWebGpuSupported } from "@/lib/bg-removal";
+import { computeBorderedDimensions } from "@/lib/border";
 import {
   ADJUSTMENT_PRESETS,
   type ImageAdjustments,
@@ -53,6 +54,10 @@ import {
   SliderControl,
   SwitchControl,
 } from "@/components/ui/primitives";
+import {
+  BorderQuickToggle,
+  PhotoBorderControl,
+} from "./PhotoBorderControl";
 
 interface RightInspectorProps {
   onExportSingle: () => void;
@@ -163,8 +168,9 @@ export default function RightInspector({
   const downloadModel = useStudioStore((s) => s.downloadModel);
   const deleteDownloadedModel = useStudioStore((s) => s.deleteDownloadedModel);
 
-  // Adjustments & Transform
+  // Adjustments, Transform & Border
   const transform = useStudioStore((s) => s.transform);
+  const border = useStudioStore((s) => s.border);
   const updateTransform = useStudioStore((s) => s.updateTransform);
   const resetTransform = useStudioStore((s) => s.resetTransform);
   const applyAdjustmentPreset = useStudioStore((s) => s.applyAdjustmentPreset);
@@ -205,6 +211,19 @@ export default function RightInspector({
     [templateId, customWidth, customHeight, customUnit, customDpi]
   );
 
+  const borderedDims = useMemo(
+    () =>
+      computeBorderedDimensions({
+        widthPx: templateSpec.widthPx,
+        heightPx: templateSpec.heightPx,
+        widthMm: templateSpec.widthMm,
+        heightMm: templateSpec.heightMm,
+        dpi: templateSpec.dpi,
+        border,
+      }),
+    [templateSpec, border]
+  );
+
   const paper = useMemo(() => getActivePaperPreset(paperId), [paperId]);
   const sheetLayout = useMemo(
     () =>
@@ -212,8 +231,8 @@ export default function RightInspector({
         paperWidthMm: paper.widthMm,
         paperHeightMm: paper.heightMm,
         landscape: paperLandscape,
-        photoWidthMm: templateSpec.widthMm,
-        photoHeightMm: templateSpec.heightMm,
+        photoWidthMm: borderedDims.outerWidthMm,
+        photoHeightMm: borderedDims.outerHeightMm,
         dpi: templateSpec.dpi,
         marginMm: sheetMarginMm,
         gapMm: sheetGapMm,
@@ -222,8 +241,8 @@ export default function RightInspector({
     [
       paper,
       paperLandscape,
-      templateSpec.widthMm,
-      templateSpec.heightMm,
+      borderedDims.outerWidthMm,
+      borderedDims.outerHeightMm,
       templateSpec.dpi,
       sheetMarginMm,
       sheetGapMm,
@@ -839,6 +858,16 @@ export default function RightInspector({
 
             <Separator />
 
+            <PhotoBorderControl
+              widthPx={templateSpec.widthPx}
+              heightPx={templateSpec.heightPx}
+              widthMm={templateSpec.widthMm}
+              heightMm={templateSpec.heightMm}
+              dpi={templateSpec.dpi}
+            />
+
+            <Separator />
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Framing & Alignment</Label>
@@ -979,6 +1008,8 @@ export default function RightInspector({
                 />
               </div>
 
+              <BorderQuickToggle dpi={templateSpec.dpi} />
+
               <SwitchControl
                 label="Cut Lines & Crop Marks"
                 checked={showCutMarks}
@@ -1061,7 +1092,7 @@ export default function RightInspector({
                 onClick={onExportSingle}
               >
                 <Download className="h-4 w-4" />
-                Export Single Photo ({templateSpec.widthPx}×{templateSpec.heightPx})
+                Export Single Photo ({borderedDims.outerWidthPx}×{borderedDims.outerHeightPx})
               </Button>
               <Button
                 variant="secondary"

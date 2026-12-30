@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { computeBorderedDimensions } from "@/lib/border";
 import {
   buildProcessedSubjectCanvas,
   canvasToExportBytes,
@@ -142,6 +143,14 @@ export default function StudioShell() {
 
     state.setExportSettings({ isExporting: true, statusMessage: "Rendering high-DPI photo..." });
     const spec = getActiveTemplateSpec(state);
+    const bordered = computeBorderedDimensions({
+      widthPx: spec.widthPx,
+      heightPx: spec.heightPx,
+      widthMm: spec.widthMm,
+      heightMm: spec.heightMm,
+      dpi: spec.dpi,
+      border: state.border,
+    });
 
     let subject: HTMLCanvasElement | null = null;
     let single: HTMLCanvasElement | null = null;
@@ -163,18 +172,21 @@ export default function StudioShell() {
         targetHeightPx: spec.heightPx,
         backgroundColor: state.backgroundColor,
         transform: state.transform,
+        border: state.border,
+        dpi: spec.dpi,
       });
 
       const { bytes, extension } = await canvasToExportBytes({
         canvas: single,
         format: state.exportFormat,
         jpegQuality: state.jpegQuality,
-        physicalWidthMm: spec.widthMm,
-        physicalHeightMm: spec.heightMm,
+        physicalWidthMm: bordered.outerWidthMm,
+        physicalHeightMm: bordered.outerHeightMm,
       });
 
       const baseName = state.photo.fileName.replace(/\.[^.]+$/, "");
-      const fileName = `${baseName}_${spec.template.id}_${spec.widthPx}x${spec.heightPx}.${extension}`;
+      const borderSuffix = bordered.borderPx > 0 ? "_bordered" : "";
+      const fileName = `${baseName}_${spec.template.id}_${bordered.outerWidthPx}x${bordered.outerHeightPx}${borderSuffix}.${extension}`;
       const savedPath = await saveExportNative({
         bytes,
         defaultFileName: fileName,
@@ -189,7 +201,7 @@ export default function StudioShell() {
         });
         await sendDesktopNotification(
           "Passport Photo Exported",
-          `Saved ${spec.template.name} (${spec.widthPx}×${spec.heightPx} px) to ${savedPath}`
+          `Saved ${spec.template.name} (${bordered.outerWidthPx}×${bordered.outerHeightPx} px) to ${savedPath}`
         );
       } else {
         state.setExportSettings({ statusMessage: "Export cancelled" });
@@ -217,6 +229,14 @@ export default function StudioShell() {
     state.setExportSettings({ isExporting: true, statusMessage: "Rendering 300-DPI print sheet..." });
     const spec = getActiveTemplateSpec(state);
     const paper = getActivePaperPreset(state.paperId);
+    const bordered = computeBorderedDimensions({
+      widthPx: spec.widthPx,
+      heightPx: spec.heightPx,
+      widthMm: spec.widthMm,
+      heightMm: spec.heightMm,
+      dpi: spec.dpi,
+      border: state.border,
+    });
 
     let subject: HTMLCanvasElement | null = null;
     let single: HTMLCanvasElement | null = null;
@@ -240,19 +260,22 @@ export default function StudioShell() {
         backgroundColor:
           state.backgroundColor === "transparent" ? "#FFFFFF" : state.backgroundColor,
         transform: state.transform,
+        border: state.border,
+        dpi: spec.dpi,
       });
 
       const rendered = renderPrintSheetCanvas({
         singlePhotoCanvas: single,
         paper,
         landscape: state.paperLandscape,
-        photoWidthMm: spec.widthMm,
-        photoHeightMm: spec.heightMm,
+        photoWidthMm: bordered.outerWidthMm,
+        photoHeightMm: bordered.outerHeightMm,
         dpi: spec.dpi,
         marginMm: state.sheetMarginMm,
         gapMm: state.sheetGapMm,
         requestedCopies: state.requestedCopies,
         showCutMarks: state.showCutMarks,
+        borderEnabled: bordered.borderPx > 0,
       });
       sheet = rendered.canvas;
 

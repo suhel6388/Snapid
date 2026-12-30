@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import { Printer } from "lucide-react";
+import { computeBorderedDimensions } from "@/lib/border";
 import {
   createSubjectPreviewProcessor,
   renderPrintSheetCanvas,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/image-processing";
 
 const SHEET_PREVIEW_MAX_DIMENSION = 960;
-import { computePrintSheetLayout } from "@/lib/templates";
+import { computePrintSheetLayout, mmToPixels } from "@/lib/templates";
 import {
   getActivePaperPreset,
   getActiveTemplateSpec,
@@ -26,6 +27,7 @@ export default function PrintSheetCanvas({
   const triggerSheetRenderRef = useRef<(() => void) | null>(null);
 
   const photo = useStudioStore((s) => s.photo);
+  const border = useStudioStore((s) => s.border);
 
   const templateId = useStudioStore((s) => s.templateId);
   const customWidth = useStudioStore((s) => s.customWidth);
@@ -53,14 +55,27 @@ export default function PrintSheetCanvas({
 
   const paper = useMemo(() => getActivePaperPreset(paperId), [paperId]);
 
+  const borderedDims = useMemo(
+    () =>
+      computeBorderedDimensions({
+        widthPx: templateSpec.widthPx,
+        heightPx: templateSpec.heightPx,
+        widthMm: templateSpec.widthMm,
+        heightMm: templateSpec.heightMm,
+        dpi: templateSpec.dpi,
+        border,
+      }),
+    [templateSpec, border]
+  );
+
   const layout = useMemo(
     () =>
       computePrintSheetLayout({
         paperWidthMm: paper.widthMm,
         paperHeightMm: paper.heightMm,
         landscape: paperLandscape,
-        photoWidthMm: templateSpec.widthMm,
-        photoHeightMm: templateSpec.heightMm,
+        photoWidthMm: borderedDims.outerWidthMm,
+        photoHeightMm: borderedDims.outerHeightMm,
         dpi: 150, // Lightweight preview DPI; full export renders at templateSpec.dpi (300/600)
         marginMm: sheetMarginMm,
         gapMm: sheetGapMm,
@@ -69,8 +84,8 @@ export default function PrintSheetCanvas({
     [
       paper,
       paperLandscape,
-      templateSpec.widthMm,
-      templateSpec.heightMm,
+      borderedDims.outerWidthMm,
+      borderedDims.outerHeightMm,
       sheetMarginMm,
       sheetGapMm,
       requestedCopies,
@@ -112,26 +127,41 @@ export default function PrintSheetCanvas({
         customGarment: s.extractedGarment,
       });
 
+      const previewDpi = 150;
+      const previewPhotoW = mmToPixels(spec.widthMm, previewDpi);
+      const previewPhotoH = mmToPixels(spec.heightMm, previewDpi);
+      const previewBordered = computeBorderedDimensions({
+        widthPx: previewPhotoW,
+        heightPx: previewPhotoH,
+        widthMm: spec.widthMm,
+        heightMm: spec.heightMm,
+        dpi: previewDpi,
+        border: s.border,
+      });
+
       const single = renderSinglePassportCanvas({
         subjectCanvas: subject,
-        targetWidthPx: Math.max(120, Math.round(spec.widthPx / 2)),
-        targetHeightPx: Math.max(120, Math.round(spec.heightPx / 2)),
+        targetWidthPx: previewPhotoW,
+        targetHeightPx: previewPhotoH,
         backgroundColor:
           s.backgroundColor === "transparent" ? "#FFFFFF" : s.backgroundColor,
         transform: s.transform,
+        border: s.border,
+        dpi: previewDpi,
       });
 
       const { canvas: sheet } = renderPrintSheetCanvas({
         singlePhotoCanvas: single,
         paper: activePaper,
         landscape: s.paperLandscape,
-        photoWidthMm: spec.widthMm,
-        photoHeightMm: spec.heightMm,
-        dpi: 150,
+        photoWidthMm: previewBordered.outerWidthMm,
+        photoHeightMm: previewBordered.outerHeightMm,
+        dpi: previewDpi,
         marginMm: s.sheetMarginMm,
         gapMm: s.sheetGapMm,
         requestedCopies: s.requestedCopies,
         showCutMarks: s.showCutMarks,
+        borderEnabled: previewBordered.borderPx > 0,
       });
 
       if (dest.width !== sheet.width || dest.height !== sheet.height) {
@@ -179,6 +209,7 @@ export default function PrintSheetCanvas({
         next.attireSegmentation !== prev.attireSegmentation ||
         next.extractedGarment !== prev.extractedGarment ||
         next.transform !== prev.transform ||
+        next.border !== prev.border ||
         next.backgroundColor !== prev.backgroundColor ||
         next.templateId !== prev.templateId ||
         next.customWidth !== prev.customWidth ||

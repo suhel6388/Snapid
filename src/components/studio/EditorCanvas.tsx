@@ -20,6 +20,11 @@ import {
   Maximize2,
 } from "lucide-react";
 import {
+  computeBorderedDimensions,
+  computePreviewBorderPx,
+  DEFAULT_BORDER_COLOR,
+} from "@/lib/border";
+import {
   buildProcessedSubjectCanvas,
   createSubjectPreviewProcessor,
   loadImageFromBlob,
@@ -53,6 +58,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
 
   const photo = useStudioStore((s) => s.photo);
   const transform = useStudioStore((s) => s.transform);
+  const border = useStudioStore((s) => s.border);
   const backgroundColor = useStudioStore((s) => s.backgroundColor);
   const activeTool = useStudioStore((s) => s.activeTool);
   const brushSize = useStudioStore((s) => s.brushSize);
@@ -291,27 +297,57 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
     return c;
   }, []);
 
-  // Compute passport frame geometry centered inside the stage
+  // Compute passport frame geometry centered inside the stage (reserving room for any outside border)
   const frameGeometry = useMemo(() => {
     const pad = 72;
     const availW = Math.max(180, stageSize.width - pad * 2);
     const availH = Math.max(180, stageSize.height - pad * 2);
-    const aspect = templateSpec.widthPx / templateSpec.heightPx;
+    const borderMm = border.enabled ? Math.max(0, border.thicknessMm) : 0;
+    const outerMmW = templateSpec.widthMm + borderMm * 2;
+    const outerMmH = templateSpec.heightMm + borderMm * 2;
+    const outerAspect = outerMmW / outerMmH;
 
-    let baseW = availW;
-    let baseH = baseW / aspect;
-    if (baseH > availH) {
-      baseH = availH;
-      baseW = baseH * aspect;
+    let baseOuterW = availW;
+    let baseOuterH = baseOuterW / outerAspect;
+    if (baseOuterH > availH) {
+      baseOuterH = availH;
+      baseOuterW = baseOuterH * outerAspect;
     }
 
-    const frameW = Math.round(baseW * canvasZoom);
-    const frameH = Math.round(baseH * canvasZoom);
+    const baseFrameW = baseOuterW * (templateSpec.widthMm / outerMmW);
+    const baseFrameH = baseOuterH * (templateSpec.heightMm / outerMmH);
+
+    const frameW = Math.round(baseFrameW * canvasZoom);
+    const frameH = Math.round(baseFrameH * canvasZoom);
     const frameX = Math.round((stageSize.width - frameW) / 2);
     const frameY = Math.round((stageSize.height - frameH) / 2);
+    const borderPx = computePreviewBorderPx(
+      border,
+      frameW,
+      templateSpec.widthMm
+    );
 
-    return { frameX, frameY, frameW, frameH };
-  }, [stageSize, templateSpec.widthPx, templateSpec.heightPx, canvasZoom]);
+    return { frameX, frameY, frameW, frameH, borderPx };
+  }, [
+    stageSize,
+    templateSpec.widthMm,
+    templateSpec.heightMm,
+    canvasZoom,
+    border,
+  ]);
+
+  const borderedOutput = useMemo(
+    () =>
+      computeBorderedDimensions({
+        widthPx: templateSpec.widthPx,
+        heightPx: templateSpec.heightPx,
+        widthMm: templateSpec.widthMm,
+        heightMm: templateSpec.heightMm,
+        dpi: templateSpec.dpi,
+        border,
+      }),
+    [templateSpec, border]
+  );
 
   const subjectLayout = useMemo(() => {
     if (!photo) return null;
@@ -462,7 +498,7 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
     }
   };
 
-  const { frameX, frameY, frameW, frameH } = frameGeometry;
+  const { frameX, frameY, frameW, frameH, borderPx } = frameGeometry;
   const { template } = templateSpec;
 
   const crownY = frameY + frameH * template.crownTopRatio;
@@ -613,16 +649,49 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
               />
             </Group>
 
-            {/* Frame Border */}
-            <Rect
-              x={frameX}
-              y={frameY}
-              width={frameW}
-              height={frameH}
-              stroke="#6366f1"
-              strokeWidth={1.5}
-              listening={false}
-            />
+            {/* Outside Solid Border (4 non-overlapping edge rects keep interior & transparency intact) */}
+            {borderPx > 0 ? (
+              <Group listening={false}>
+                <Rect
+                  x={frameX - borderPx}
+                  y={frameY - borderPx}
+                  width={frameW + borderPx * 2}
+                  height={borderPx}
+                  fill={border.color || DEFAULT_BORDER_COLOR}
+                />
+                <Rect
+                  x={frameX - borderPx}
+                  y={frameY + frameH}
+                  width={frameW + borderPx * 2}
+                  height={borderPx}
+                  fill={border.color || DEFAULT_BORDER_COLOR}
+                />
+                <Rect
+                  x={frameX - borderPx}
+                  y={frameY}
+                  width={borderPx}
+                  height={frameH}
+                  fill={border.color || DEFAULT_BORDER_COLOR}
+                />
+                <Rect
+                  x={frameX + frameW}
+                  y={frameY}
+                  width={borderPx}
+                  height={frameH}
+                  fill={border.color || DEFAULT_BORDER_COLOR}
+                />
+              </Group>
+            ) : (
+              <Rect
+                x={frameX}
+                y={frameY}
+                width={frameW}
+                height={frameH}
+                stroke="#6366f1"
+                strokeWidth={1.5}
+                listening={false}
+              />
+            )}
 
             {/* Biometric Passport Alignment Overlay Guides */}
             {showGuides && (
@@ -717,8 +786,20 @@ export default function EditorCanvas({ onRequestOpenFile }: EditorCanvasProps) {
           <span className="font-semibold text-zinc-900 dark:text-zinc-100">{template.name}</span>
           <span className="text-zinc-400 dark:text-zinc-600">•</span>
           <span className="tabular-nums text-zinc-500 dark:text-zinc-400">
-            {templateSpec.widthPx} × {templateSpec.heightPx} px @ {templateSpec.dpi} DPI
+            {borderedOutput.outerWidthPx} × {borderedOutput.outerHeightPx} px @ {templateSpec.dpi} DPI
           </span>
+          {border.enabled && (
+            <>
+              <span className="text-zinc-400 dark:text-zinc-600">•</span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-indigo-600 dark:text-indigo-300 font-medium">
+                <span
+                  className="inline-block h-2.5 w-2.5 rounded-[2px] border border-zinc-400/70"
+                  style={{ backgroundColor: border.color }}
+                />
+                +{borderedOutput.borderMm.toFixed(1)}mm border
+              </span>
+            </>
+          )}
         </div>
       )}
 
