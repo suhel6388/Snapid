@@ -3,6 +3,17 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import {
+  DEFAULT_BORDER_COLOR,
+  DEFAULT_BORDER_SETTINGS,
+  BORDER_MAX_MM,
+  BORDER_MIN_MM,
+  computeBorderWidthPx,
+  computeBorderedDimensions,
+  computePreviewBorderPx,
+  normalizeBorderThicknessMm,
+  resolveEffectiveBorderMm,
+} from "../src/lib/border.ts";
+import {
   APP_VERSION,
   RELEASE_ASSET_NAMES,
   RELEASE_DOWNLOAD_URLS,
@@ -457,4 +468,131 @@ test("release workflow publishes latest GitHub Releases and canonical download h
   assert.equal(canonicalResolved.checksumsUrl, "https://example.com/SHA256SUMS.txt");
   assert.equal(formatAssetSize(120 * 1024 * 1024), "120 MB");
   assert.equal(formatAssetSize(58.5 * 1024 * 1024), "58.5 MB");
+});
+
+test("outside photo border defaults, thickness clamping, and pixel/mm geometry math", () => {
+  assert.equal(DEFAULT_BORDER_SETTINGS.enabled, false);
+  assert.equal(DEFAULT_BORDER_SETTINGS.color, DEFAULT_BORDER_COLOR);
+  assert.equal(DEFAULT_BORDER_COLOR, "#000000");
+
+  assert.equal(normalizeBorderThicknessMm(0.01), BORDER_MIN_MM);
+  assert.equal(normalizeBorderThicknessMm(12), BORDER_MAX_MM);
+  assert.equal(normalizeBorderThicknessMm(1.26), 1.3);
+  assert.equal(normalizeBorderThicknessMm(Number.NaN), 0.5);
+
+  assert.equal(resolveEffectiveBorderMm(DEFAULT_BORDER_SETTINGS), 0);
+  assert.equal(
+    resolveEffectiveBorderMm({ enabled: true, thicknessMm: 0.8, color: "#000000" }),
+    0.8
+  );
+
+  // Disabled border leaves dimensions untouched
+  const off = computeBorderedDimensions({
+    widthPx: 413,
+    heightPx: 531,
+    widthMm: 35,
+    heightMm: 45,
+    dpi: 300,
+    border: { enabled: false, thicknessMm: 1.0, color: "#000000" },
+  });
+  assert.equal(off.borderPx, 0);
+  assert.equal(off.outerWidthPx, 413);
+  assert.equal(off.outerHeightPx, 531);
+  assert.equal(off.outerWidthMm, 35);
+  assert.equal(off.outerHeightMm, 45);
+
+  // India 35x45mm + 0.5mm outside border @ 300 DPI -> 6px each side -> 425x543px outer
+  const on = computeBorderedDimensions({
+    widthPx: 413,
+    heightPx: 531,
+    widthMm: 35,
+    heightMm: 45,
+    dpi: 300,
+    border: { enabled: true, thicknessMm: 0.5, color: "#000000" },
+  });
+  assert.equal(on.borderPx, 6);
+  assert.equal(on.outerWidthPx, 425);
+  assert.equal(on.outerHeightPx, 543);
+  assert.ok(on.outerWidthMm > 35.9 && on.outerWidthMm < 36.1);
+  assert.ok(on.outerHeightMm > 45.9 && on.outerHeightMm < 46.1);
+
+  // Higher DPI scales border pixel width proportionally while keeping physical size identical
+  assert.equal(
+    computeBorderWidthPx({ enabled: true, thicknessMm: 0.5, color: "#000000" }, 600),
+    12
+  );
+  assert.equal(
+    computeBorderWidthPx({ enabled: true, thicknessMm: 0.1, color: "#000000" }, 150),
+    1
+  );
+
+  // Live preview border scales accurately to rendered frame width
+  assert.equal(
+    computePreviewBorderPx({ enabled: false, thicknessMm: 1, color: "#000000" }, 350, 35),
+    0
+  );
+  assert.equal(
+    computePreviewBorderPx({ enabled: true, thicknessMm: 1, color: "#000000" }, 350, 35),
+    10
+  );
+  assert.equal(
+    computePreviewBorderPx({ enabled: true, thicknessMm: 0.1, color: "#000000" }, 200, 35),
+    1
+  );
+});
+
+test("outside photo border is wired across store, canvas, sheet preview, inspector, and exports", () => {
+  const procSrc = fs.readFileSync(
+    path.join(root, "src", "lib", "image-processing.ts"),
+    "utf8"
+  );
+  assert.match(procSrc, /drawOutsideBorderRects/);
+  assert.match(procSrc, /borderEnabled\?: boolean/);
+  assert.match(procSrc, /ctx\.clip\(\)/);
+
+  const storeSrc = fs.readFileSync(
+    path.join(root, "src", "store", "studio-store.ts"),
+    "utf8"
+  );
+  assert.match(storeSrc, /border: PhotoBorderSettings/);
+  assert.match(storeSrc, /updateBorder:/);
+  assert.match(storeSrc, /toggleBorder:/);
+  assert.match(storeSrc, /resetBorder:/);
+
+  const controlSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "PhotoBorderControl.tsx"),
+    "utf8"
+  );
+  assert.match(controlSrc, /Add Black Border/);
+  assert.match(controlSrc, /Remove Border/);
+  assert.match(controlSrc, /BORDER_THICKNESS_PRESETS/);
+
+  const editorSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "EditorCanvas.tsx"),
+    "utf8"
+  );
+  assert.match(editorSrc, /computePreviewBorderPx/);
+  assert.match(editorSrc, /Outside Solid Border/);
+
+  const sheetSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "PrintSheetCanvas.tsx"),
+    "utf8"
+  );
+  assert.match(sheetSrc, /next\.border !== prev\.border/);
+  assert.match(sheetSrc, /borderEnabled:/);
+
+  const shellSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "StudioShell.tsx"),
+    "utf8"
+  );
+  assert.match(shellSrc, /computeBorderedDimensions/);
+  assert.match(shellSrc, /physicalWidthMm:\s*bordered\.outerWidthMm/);
+  assert.match(shellSrc, /borderEnabled:\s*bordered\.borderPx > 0/);
+
+  const inspectorSrc = fs.readFileSync(
+    path.join(root, "src", "components", "studio", "RightInspector.tsx"),
+    "utf8"
+  );
+  assert.match(inspectorSrc, /<PhotoBorderControl/);
+  assert.match(inspectorSrc, /<BorderQuickToggle/);
 });
