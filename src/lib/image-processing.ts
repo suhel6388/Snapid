@@ -1,5 +1,11 @@
 import { type AttirePresetId, renderAttireToCanvas } from "./attire-presets";
 import {
+  computeBorderWidthPx,
+  DEFAULT_BORDER_COLOR,
+  drawOutsideBorderRects,
+  type PhotoBorderSettings,
+} from "./border";
+import {
   type AttireAutoPlacement,
   type ExtractedGarmentData,
 } from "./cloth-fitting";
@@ -1337,6 +1343,8 @@ function clampByte(v: number): number {
 
 /**
  * Renders the exact cropped & styled single passport photograph at target pixel dimensions.
+ * When an outside border is enabled, the canvas expands evenly around all 4 sides so
+ * 100% of the inner passport photo stays uncropped.
  */
 export function renderSinglePassportCanvas(params: {
   subjectCanvas: HTMLCanvasElement;
@@ -1344,18 +1352,37 @@ export function renderSinglePassportCanvas(params: {
   targetHeightPx: number;
   backgroundColor: string;
   transform: PhotoTransform;
+  border?: PhotoBorderSettings | null;
+  dpi?: number;
 }): HTMLCanvasElement {
-  const { subjectCanvas, targetWidthPx, targetHeightPx, backgroundColor, transform } =
-    params;
+  const {
+    subjectCanvas,
+    targetWidthPx,
+    targetHeightPx,
+    backgroundColor,
+    transform,
+    border,
+    dpi = 300,
+  } = params;
+  const borderPx = computeBorderWidthPx(border, dpi);
+  const outWidth = targetWidthPx + borderPx * 2;
+  const outHeight = targetHeightPx + borderPx * 2;
+
   const out = document.createElement("canvas");
-  out.width = targetWidthPx;
-  out.height = targetHeightPx;
+  out.width = outWidth;
+  out.height = outHeight;
   const ctx = out.getContext("2d");
   if (!ctx) return out;
 
+  // Clip photo rendering to the inner passport frame so rotated/zoomed pixels never bleed into the border
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(borderPx, borderPx, targetWidthPx, targetHeightPx);
+  ctx.clip();
+
   if (backgroundColor !== "transparent") {
     ctx.fillStyle = backgroundColor;
-    ctx.fillRect(0, 0, targetWidthPx, targetHeightPx);
+    ctx.fillRect(borderPx, borderPx, targetWidthPx, targetHeightPx);
   }
 
   const coverScale = Math.max(
@@ -1364,12 +1391,11 @@ export function renderSinglePassportCanvas(params: {
   );
   const effectiveScale = coverScale * transform.scale;
 
-  ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
   ctx.translate(
-    targetWidthPx / 2 + transform.offsetX * targetWidthPx,
-    targetHeightPx / 2 + transform.offsetY * targetHeightPx
+    borderPx + targetWidthPx / 2 + transform.offsetX * targetWidthPx,
+    borderPx + targetHeightPx / 2 + transform.offsetY * targetHeightPx
   );
   ctx.rotate((transform.rotation * Math.PI) / 180);
   ctx.scale(transform.flipX ? -effectiveScale : effectiveScale, effectiveScale);
@@ -1380,11 +1406,25 @@ export function renderSinglePassportCanvas(params: {
   );
   ctx.restore();
 
+  if (borderPx > 0 && border) {
+    drawOutsideBorderRects(
+      ctx,
+      borderPx,
+      borderPx,
+      targetWidthPx,
+      targetHeightPx,
+      borderPx,
+      border.color || DEFAULT_BORDER_COLOR
+    );
+  }
+
   return out;
 }
 
 /**
  * Renders a 300-DPI printable photo sheet (4x6, A4, 5x7, Letter) with optional cut marks.
+ * Pass outer bordered photo dimensions (mm) in `photoWidthMm` / `photoHeightMm` so
+ * bordered photos never overlap or clip on the printed sheet.
  */
 export function renderPrintSheetCanvas(params: {
   singlePhotoCanvas: HTMLCanvasElement;
@@ -1397,6 +1437,7 @@ export function renderPrintSheetCanvas(params: {
   gapMm: number;
   requestedCopies: number;
   showCutMarks: boolean;
+  borderEnabled?: boolean;
 }): { canvas: HTMLCanvasElement; layout: ReturnType<typeof computePrintSheetLayout> } {
   const layout = computePrintSheetLayout({
     paperWidthMm: params.paper.widthMm,
@@ -1433,11 +1474,16 @@ export function renderPrintSheetCanvas(params: {
     // Subtle hairline border + corner crop ticks when cut marks enabled
     if (params.showCutMarks) {
       ctx.save();
-      ctx.strokeStyle = "#CBD5E1";
-      ctx.lineWidth = Math.max(1, Math.round(params.dpi / 300));
-      ctx.strokeRect(cell.xPx, cell.yPx, cell.widthPx, cell.heightPx);
+      if (!params.borderEnabled) {
+        ctx.strokeStyle = "#CBD5E1";
+        ctx.lineWidth = Math.max(1, Math.round(params.dpi / 300));
+        ctx.strokeRect(cell.xPx, cell.yPx, cell.widthPx, cell.heightPx);
+      }
 
       const tick = Math.max(10, Math.round(params.dpi * 0.06));
+      const tickOffset = params.borderEnabled
+        ? Math.max(2, Math.round(params.dpi / 120))
+        : 0;
       ctx.strokeStyle = "#475569";
       ctx.lineWidth = Math.max(1.5, Math.round(params.dpi / 220));
       const corners = [
@@ -1448,10 +1494,10 @@ export function renderPrintSheetCanvas(params: {
       ];
       for (const [cx, cy, dx, dy] of corners) {
         ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + dx * tick, cy);
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx, cy + dy * tick);
+        ctx.moveTo(cx + dx * tickOffset, cy);
+        ctx.lineTo(cx + dx * (tickOffset + tick), cy);
+        ctx.moveTo(cx, cy + dy * tickOffset);
+        ctx.lineTo(cx, cy + dy * (tickOffset + tick));
         ctx.stroke();
       }
       ctx.restore();

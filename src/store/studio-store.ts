@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import { type AttirePresetId, getAttirePreset } from "@/lib/attire-presets";
 import {
+  DEFAULT_BORDER_SETTINGS,
+  normalizeBorderThicknessMm,
+  type PhotoBorderSettings,
+} from "@/lib/border";
+import {
   type BgRemovalProgress,
   type ModelAvailability,
   releaseCachedModel,
@@ -122,9 +127,10 @@ interface StudioState {
   customDpi: number;
   backgroundColor: string;
 
-  // Non-destructive transform & adjustments
+  // Non-destructive transform, adjustments & outside border
   transform: PhotoTransform;
   adjustments: Required<ImageAdjustments>;
+  border: PhotoBorderSettings;
 
   // Print sheet
   paperId: string;
@@ -174,6 +180,10 @@ interface StudioState {
   updateAdjustments: (patch: Partial<ImageAdjustments>) => void;
   applyAdjustmentPreset: (values: Partial<ImageAdjustments>) => void;
   resetAdjustments: () => void;
+
+  updateBorder: (patch: Partial<PhotoBorderSettings>) => void;
+  toggleBorder: () => void;
+  resetBorder: () => void;
 
   setModelId: (id: BgModelId) => void;
   setExecutionBackend: (backend: ExecutionBackend) => void;
@@ -302,6 +312,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   transform: { ...DEFAULT_TRANSFORM },
   adjustments: { ...DEFAULT_ADJUSTMENTS },
+  border: { ...DEFAULT_BORDER_SETTINGS },
 
   paperId: "4x6",
   paperLandscape: false,
@@ -394,6 +405,23 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   applyAdjustmentPreset: (values) =>
     set({ adjustments: { ...DEFAULT_ADJUSTMENTS, ...values } }),
   resetAdjustments: () => set({ adjustments: { ...DEFAULT_ADJUSTMENTS } }),
+
+  updateBorder: (patch) =>
+    set((s) => ({
+      border: {
+        ...s.border,
+        ...patch,
+        thicknessMm:
+          patch.thicknessMm !== undefined
+            ? normalizeBorderThicknessMm(patch.thicknessMm)
+            : s.border.thicknessMm,
+      },
+    })),
+  toggleBorder: () =>
+    set((s) => ({
+      border: { ...s.border, enabled: !s.border.enabled },
+    })),
+  resetBorder: () => set({ border: { ...DEFAULT_BORDER_SETTINGS } }),
 
   setModelId: (modelId) => set({ modelId }),
   setExecutionBackend: (executionBackend) => set({ executionBackend }),
